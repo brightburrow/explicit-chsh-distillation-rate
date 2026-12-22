@@ -1,0 +1,843 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  pdftitle={Explicit Dimension-Free Rates for CHSH One-Way Distillation and a Quantitative Universal Quadratic Capacity Criterion},
+  pdfauthor={BrightBurrow Labs}
+}
+
+\allowdisplaybreaks[2]
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\ketbra}[2]{\lvert #1\rangle\!\langle #2\rvert}
+\newcommand{\proj}[1]{\ketbra{#1}{#1}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\G}{\mathcal{G}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\T}{\mathcal{T}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\DD}{\mathbb{D}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+
+\title{\textbf{Explicit Dimension-Free Rates for CHSH One-Way Distillation\\
+and a Quantitative Universal Quadratic Capacity Criterion}}
+
+\author{BrightBurrow Labs\\[3pt]
+\small \url{https://brightburrowlabs.com} \quad $\cdot$ \quad \texttt{support@brightburrow.org}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two recent breakthroughs established that every non-antidegradable one-mode Gaussian channel has positive coherent information (Yu, 2026) and that a universal quadratic operator criterion characterizes vanishing unassisted quantum capacity $Q(\mathcal{N})=0$, implying dimension-free bidirectional one-way distillable entanglement $\min\{D_\to(\omega), D_\leftarrow(\omega)\}\ge f(\delta)>0$ for every finite-dimensional bipartite state with CHSH score $S(\omega)\ge 2+\delta$ (Goel, 2026). Both arguments are non-constructive: Yu's Gaussian witness relies on Phragm\'en--Lindel\"of joint density with no control of support radius, photon energy, or coherent information; Goel's finite-block transfer invokes non-quantitative Jackson approximation and coherent-projector density; and Goel's CHSH rate $f(\delta)$ relies on compactness and Tarski--Seidenberg real quantifier elimination, leaving explicit scaling as Open Question~9.2.
+
+We replace every non-constructive step in this entire chain with elementary, closed-form quantitative bounds. First, using a pre-mollified $C_c^1(0,R)$ ansatz, exact Hilbert projection duality, the half-disk Poisson--Jensen formula, and Hadamard's three-circles theorem, we prove that every phase-insensitive one-mode Gaussian channel $\mathcal{G}_{\tau,y}$ with $|1-\tau|\le y<\tau$ admits a rank-two reflected witness supported in $[-R_*,R_*]$ with explicit radius $R_*\le \exp\!\bigl(\frac{300}{\kappa}(45+\ln(\tau/\kappa))\bigr)$ ($\kappa:=\min\{(\tau-y)/\tau,\tfrac{1}{2}\}$), mean photon number $\bar{n}(\rho)\le 18\,e^{R_*^2}$, and coherent information $I_c(\rho,\mathcal{G}_{\tau,y})\ge e^{-R_*^2}$~nats (Theorem~\ref{thm:gaussian}). Second, via a degree-3 operator receiver inequality $(I-f(S_M))^2\le\tfrac{1}{4}(S_M^3-2S_M^2+S_M)$ requiring only $h\le 6$ Weyl operators and an exact Stirling-circle product-state telescoping formula with zero exponential blowup in the Fock cutoff, we convert any finite-block quadratic violation $2g^2-(a+b)=\gamma>0$ with $\|Z\|\le B$ ($\mu:=\gamma/B^2$) on block length $n$ into an explicit blocklength $N_{\mathrm{blk}}\le 2n\exp(125\,R_*^2)$ and capacity floor $Q(\mathcal{N})\ge\frac{1}{6n}\exp(-126\,R_*^2)$~bits (Theorem~\ref{thm:transfer}). Third, bypassing compactness, Bob-side angle compression, outer high-fidelity codes, and real quantifier elimination via direct Jordan-block remote preparation and Devetak--Winter hashing, we prove for every $0<\delta\le 2\sqrt{2}-2$ that any channel permitting CHSH score $\ge 2+\delta$ satisfies
+\[
+  Q(\mathcal{N}) \ge \exp\!\Bigl(-\exp\!\Bigl(\tfrac{7500}{\delta}\bigl(51+2\ln(1/\delta)\bigr)\Bigr)\Bigr)\ \text{bits},
+\]
+and every finite-dimensional bipartite state $\omega_{AB}$ with $S(\omega)\ge 2+\delta$ satisfies
+\[
+  \min\{D_\to(\omega),D_\leftarrow(\omega)\}
+  \ge \exp\!\Bigl(-\exp\!\Bigl(\exp\!\Bigl(\tfrac{7500}{\delta}\bigl(51+2\ln(1/\delta)\bigr)\Bigr)\Bigr)\Bigr)\ \text{ebits},
+\]
+paired with an elementary amplitude-damping upper bound $\le (0.8035+o(1))\delta$ (Theorem~\ref{thm:chsh} and Proposition~\ref{prop:upper}). All 20 core algebraic, order, binomial, and inductive inequalities are machine-checked in standalone pure Lean~4 (\texttt{v4.33.1}, zero Mathlib, zero \texttt{sorry}), and all end-to-end constants are audited numerically.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+A foundational problem in quantum information theory is to translate qualitative positivity certificates---such as a strict violation of the Clauser--Horne--Shimony--Holt (CHSH) Bell inequality~\cite{chsh1969} or a failure of a channel zero-capacity criterion---into explicit, dimension-free lower bounds on unassisted quantum capacity $Q(\N)$~\cite{lloyd1997,shor2002,devetak2005} and one-way distillable entanglement $D_\to(\omega)$ and $D_\leftarrow(\omega)$~\cite{devetakwinter2005}.
+
+Two December~2026 preprints dramatically transformed the qualitative landscape:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Gaussian input positivity (Yu~\cite{yu2026depol,yu2026gad}).} Building on the symmetric-subspace Dicke-to-Gaussian limit of Ahmed et al.~\cite{ahmed2026}, Yu proved that every physical one-mode Gaussian channel with $\det X>\sqrt{\det Y}$ admits a rank-two, finite-energy reflected wavefunction input of strictly positive coherent information. However, the proof uses a qualitative Phragm\'en--Lindel\"of joint density argument on $L^2(0,\infty)\oplus L^2(\gamma)$, and Yu explicitly noted in the Discussion of~\cite{yu2026depol} that it gives no quantitative control over the support radius $R$, mean photon number $\bar{n}$, coherent information, Fock cutoffs, or finite blocklength near the boundary.
+  \item \textbf{Universal quadratic criterion and dimension-free CHSH distillation (Goel~\cite{goel2026}).} Goel established that a finite-dimensional channel $\N$ satisfies $Q(\N)=0$ if and only if every tensor power $T=\N^{\otimes n}$ ($\Phi=T^*$) obeys the output-only symmetrized-Schwarz inequality
+  \begin{equation}\label{eq:quad-criterion}
+    2\,\Phi(Z)\Phi(Z)^\dagger \le \Phi(ZZ^\dagger + Z^\dagger Z) \qquad \forall Z,
+  \end{equation}
+  by extracting a phase-insensitive one-mode Gaussian channel $\G_{\tau,y}$ ($|1-\tau|\le y<\tau$) from any violation of~\eqref{eq:quad-criterion} via two-copy phase cancellation, symmetric Dicke encoding, and a trace-preserving Weyl-inversion receiver, and then invoking Yu's Gaussian lemma. Combining~\eqref{eq:quad-criterion} with Jordan's lemma and a compactness argument, Goel proved that every finite-dimensional bipartite state $\omega_{AB}$ with CHSH score $S(\omega)\ge 2+\delta$ ($\delta>0$) has $\min\{D_\to(\omega),D_\leftarrow(\omega)\}\ge f(\delta)>0$ independent of both local dimensions (closing the gap left by conditional-entropy bounds~\cite{arnonfriedman2019} and sharpening two-way filtering~\cite{masanes2006}). In~\cite[Section~4.4]{goel2026}, Goel further showed that for rational $\delta$ a rate is computable in principle via Bob-side angle compression and Tarski--Seidenberg real quantifier elimination, and explicitly posed \textbf{Open Question~9.2}: determining explicit quantitative dimension-free rates $f(\delta)$ and channel capacity floors as $\delta\downarrow 0$.
+\end{enumerate}
+
+In this paper we resolve Yu's quantitative open problem and supply the first completely explicit, elementary, closed-form resolution of Goel's Open Question~9.2, eliminating every compactness argument, polynomial-approximation existence theorem, coherent-projector density step, Bob-side angle compression, outer high-fidelity code, and real quantifier elimination from the entire pipeline.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{5.8cm} >{\raggedright\arraybackslash}p{7.1cm} @{}}
+\toprule
+\textbf{Stage} & \textbf{Prior state of the art~\cite{yu2026depol,goel2026}} & \textbf{This work (explicit closed-form)} \\
+\midrule
+One-mode Gaussian witness ($\G_{\tau,y}$) &
+  Phragm\'en--Lindel\"of joint density; unbounded $R$, $\bar{n}$, and $I_c$~\cite{yu2026depol}. &
+  $R_*\le\exp\bigl(\frac{300}{\kappa}(45+\ln(\tau/\kappa))\bigr)$, $\bar{n}\le 18\,e^{R_*^2}$, $I_c\ge e^{-R_*^2}$~nats (\textbf{Theorem~\ref{thm:gaussian}}). \\
+Finite-block transfer (Eq.~\eqref{eq:quad-criterion}, $\mu=\gamma/B^2$) &
+  Jackson approximation of $f(S_M)$ + coherent-projector density; no bound on $M$ or $Q(\N)$~\cite{goel2026}. &
+  Degree-3 receiver ($h\le 6$) + Stirling-circle telescoping; $N_{\mathrm{blk}}\le 2n\,e^{125 R_\mu^2}$, $Q(\N)\ge \frac{1}{6n}e^{-126 R_\mu^2}$~bits (\textbf{Theorem~\ref{thm:transfer}}). \\
+CHSH channel capacity ($S\ge 2+\delta$) &
+  Compactness + Bob angle compression + Tarski--Seidenberg QE~\cite{goel2026}. &
+  $Q(\N)\ge \exp\bigl(-\exp(\frac{7500}{\delta}(51+2\ln\frac{1}{\delta}))\bigr)$~bits; upper bound $\le (0.8035+o(1))\delta$ (\textbf{Theorem~\ref{thm:chsh}, Prop.~\ref{prop:upper}}). \\
+CHSH one-way distillation ($S(\omega)\ge 2+\delta$) &
+  Non-constructive compactness $f(\delta)$, or QE search with $\lambda_{\min}\ge\delta^2/512$~\cite{goel2026}. &
+  Direct Jordan remote prep + Devetak--Winter hashing ($\lambda_{\min}\ge\delta^2/128$): 3-exponential closed-form $f(\delta)$ (\textbf{Theorem~\ref{thm:chsh}}). \\
+\bottomrule
+\end{tabular}
+\caption{Comparison between prior qualitative/real-QE existence results and the explicit closed-form quantitative bounds established in this work.}
+\label{tab:overview}
+\end{table}
+
+\subsection{Conventions and Main Theorems}
+
+Throughout, we follow~\cite{yu2026depol,goel2026} for one-mode bosonic conventions: quadratures $Q=x$ and $P=-2i\,\mathrm{d}/\mathrm{d}x$ on $L^2(\RR)$ obey $[Q,P]=2iI$, the annihilator is $a=(Q+iP)/2$ ($[a,a^\dagger]=I$), the number operator is $\hat{n}=a^\dagger a=(Q^2+P^2-2I)/4$, Weyl operators are $W(z)=\exp(i(z_1 Q+z_2 P))$ for $z=(z_1,z_2)\in\RR^2$, and the characteristic function of a trace-class operator $A$ is $\chi_A(z)=\Tr(AW(z))$. A phase-insensitive one-mode Gaussian channel $\G_{\tau,y}$ ($\tau>0$, $y\ge|1-\tau|$) acts by
+\[
+  \chi_{\G_{\tau,y}(A)}(z) = \chi_A(\sqrt{\tau}\,z)\,\exp\!\bigl(-y|z|^2/2\bigr).
+\]
+Inside proofs we use natural logarithms for von Neumann entropies $H(\rho)=-\Tr(\rho\ln\rho)$ and binary entropy $h(p)=-p\ln p-(1-p)\ln(1-p)$ (nats), converting to bits/ebits ($\div\ln 2$) in operational capacity and distillation statements. Inner products $\langle x,y\rangle$ are conjugate-linear in the first slot and linear in the second, $\|\cdot\|$ denotes operator norm, and $\|\cdot\|_1$ denotes trace norm.
+
+\begin{theorem}[Explicit Quantitative Gaussian Input Theorem]\label{thm:gaussian}
+Let $\G_{\tau,y}$ be a physical phase-insensitive one-mode Gaussian channel satisfying $|1-\tau|\le y<\tau$. (In particular, $\tau>1/2$.) Define
+\begin{equation}\label{eq:thm1-params}
+  \kappa := \min\!\left(\frac{\tau-y}{\tau},\,\frac{1}{2}\right)\in\left(0,\frac{1}{2}\right],
+  \qquad
+  R_*(\tau,y) := \exp\!\left(\frac{300}{\kappa}\left(45+\ln\frac{\tau}{\kappa}\right)\right).
+\end{equation}
+Then there exists a real function $f\in C_c^1(0,R_*)$ with $Z=\|f\|_2^2>0$ such that the rank-two mixture of orthogonal reflected signals $\rho=\frac{1}{2Z}\bigl(\proj{f_+}+\proj{f_-}\bigr)$ ($f_\pm(x):=f(\pm x)$) satisfies:
+\begin{align}
+  I_c(\rho,\G_{\tau,y}) &\ge e^{-R_*^2}\quad\text{\normalfont(nats)}
+  \qquad\Bigl(\ge \frac{1}{\ln 2}\,e^{-R_*^2} > e^{-R_*^2}\ \text{\normalfont bits}\Bigr),
+  \label{eq:thm1-ic}\\
+  \bar{n}(\rho) := \Tr(\rho\,\hat{n}) &\le 18\,e^{R_*^2}.
+  \label{eq:thm1-nbar}
+\end{align}
+\end{theorem}
+
+\begin{remark}[General one-mode Gaussian channels]
+As in~\cite[Lemma~1]{yu2026depol}, any physical one-mode Gaussian channel with $\det X>\sqrt{\det Y}$ reduces to $\G_{\tau,y}$ ($\tau=\det X$, $y=\sqrt{\det Y}$, padding singular $Y$ by an arbitrarily small isotropic noise) via input and output symplectic unitaries $S_i,S_o$, which preserve rank two and $I_c$, and scale $\bar{n}$ by at most the symplectic squeezing factor $\|S_i^{-1}\|^2$.
+\end{remark}
+
+\begin{theorem}[Quantitative Finite-Block Transfer]\label{thm:transfer}
+Let $\N:\mathcal{L}(\mathcal{H}_A)\to\mathcal{L}(\mathcal{H}_B)$ be a finite-dimensional quantum channel. Suppose that on block length $n\ge 1$, with $T:=\N^{\otimes n}$ and $\Phi:=T^*$, there exist a unit vector $u\in\mathcal{H}_A^{\otimes n}$ and a centered operator $Z\in\mathcal{L}(\mathcal{H}_B^{\otimes n})$ ($\langle u,\Phi(Z)u\rangle=0$, $\|Z\|\le B$, $B>0$) violating~\eqref{eq:quad-criterion}:
+\[
+  g := \|\Phi(Z)^\dagger u\| > 0, \qquad
+  a := \langle u,\Phi(ZZ^\dagger)u\rangle, \qquad
+  b := \langle u,\Phi(Z^\dagger Z)u\rangle, \qquad
+  \gamma := 2g^2 - (a+b) > 0.
+\]
+Define the dimensionless violation margin $\mu := \gamma/B^2 \in (0,1]$ and radius
+\begin{equation}\label{eq:thm2-R}
+  R_\mu := \exp\!\left(\frac{600}{\mu}\left(46 + 2\ln\frac{1}{\mu}\right)\right).
+\end{equation}
+Then with $M := \lceil e^{124 R_\mu^2}\rceil$ and blocklength $N_{\mathrm{blk}} := 2nM \le 2n\,e^{125 R_\mu^2}$, there exists a pure bipartite input state $\ket{\Psi_M}_{F A^{N_{\mathrm{blk}}}}$ ($\dim F=2$) and a trace-preserving decoder $\D_{K,M}$ on $B^{N_{\mathrm{blk}}}$ such that the single-block coherent information satisfies
+\begin{equation}\label{eq:thm2-ic}
+  I_c\bigl(F\rangle B^{N_{\mathrm{blk}}}\bigr)_{(\id_F\otimes\N^{\otimes N_{\mathrm{blk}}})(\proj{\Psi_M})}
+  \ge \frac{1}{4}\,e^{-R_\mu^2}\ \text{\normalfont nats}
+  \ge \frac{1}{3}\,e^{-R_\mu^2}\ \text{\normalfont bits},
+\end{equation}
+and consequently the unassisted quantum capacity of $\N$ obeys the dimension-free lower bound
+\begin{equation}\label{eq:thm2-Q}
+  Q(\N) \ge \frac{1}{6n}\,\exp\!\bigl(-126\,R_\mu^2\bigr)
+  = \frac{1}{6n}\exp\!\left(-126\,\exp\!\left(\frac{1200}{\mu}\left(46+2\ln\frac{1}{\mu}\right)\right)\right)\ \text{\normalfont bits}.
+\end{equation}
+\end{theorem}
+
+Note that Theorem~\ref{thm:transfer} has \emph{zero dependence} on $\dim\mathcal{H}_A$ or $\dim\mathcal{H}_B$, and requires only the dimensionless ratio $\mu=\gamma/B^2$ and witnessing blocklength $n$. Substituting the Jordan-block CHSH witness directly into Theorem~\ref{thm:transfer} immediately solves Goel's Open Question~9.2~\cite[Section~9.2]{goel2026}.
+
+\begin{theorem}[Explicit Dimension-Free CHSH Capacity and One-Way Distillation Rates]\label{thm:chsh}
+Fix any $\delta\in(0,2\sqrt{2}-2]$, and define the elementary exponent
+\begin{equation}\label{eq:thm3-Psi}
+  \Psi(\delta) := \frac{7500}{\delta}\left(51 + 2\ln\frac{1}{\delta}\right).
+\end{equation}
+\begin{enumerate}[label=\normalfont(\alph*),leftmargin=2.2em,itemsep=3pt]
+  \item \textbf{Channels.} Every finite-dimensional quantum channel $\N$ for which $(\id_R\otimes\N)(\rho_{RA})$ attains CHSH score at least $2+\delta$ for some input state $\rho_{RA}$ (of arbitrary reference dimension) satisfies
+  \begin{equation}\label{eq:thm3-Q}
+    Q(\N) \ge \exp\!\Bigl(-\exp\bigl(\Psi(\delta)\bigr)\Bigr)\ \text{\normalfont bits}.
+  \end{equation}
+  \item \textbf{Bipartite states.} Every finite-dimensional bipartite state $\omega_{AB}$ (of arbitrary local dimensions $d_A,d_B$) with CHSH score $S(\omega)\ge 2+\delta$ satisfies
+  \begin{equation}\label{eq:thm3-D}
+    \min\bigl\{D_\to(\omega),\,D_\leftarrow(\omega)\bigr\}
+    \ge \exp\!\Bigl(-\exp\!\bigl(\exp(\Psi(\delta))\bigr)\Bigr)\ \text{\normalfont ebits}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Explicit Quantitative Capacity Floors for Depolarizing Witnesses]\label{cor:depol}
+Every finite-block violation $(u,Z)$ of~\eqref{eq:quad-criterion} certified in~\cite{goel2026} (qubit depolarizing channel $\D_p$ up to $p=0.22139222$ on $n=3$ uses) and in~\cite{brightburrow2026qudit} (qudit depolarizing channel $\D_q^{(d)}$ below $q=\frac{1}{2}-\frac{0.99115}{d}$ for all $d\ge 2$ on $n=3$ uses, and $n=4$ uses for $d\in\{5,6,7,8\}$) inherits the explicit positive capacity floor~\eqref{eq:thm2-Q} with $\mu=\gamma/B^2$ computed directly from $(u,Z)$ (see Table~\ref{tab:depol} for exact values).
+\end{corollary}
+
+\subsection{Key Technical Innovations}
+
+Four self-contained ideas replace every qualitative step in~\cite{yu2026depol,goel2026}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Pre-mollified $C_c^1$ ansatz and half-disk Poisson--Jensen duality (Section~\ref{sec:thm1}).}
+  Writing $f(x)=e^{\alpha x^2}(\phi_\sigma*h)(x)$ for a fixed $C^1$ polynomial bump $\phi_\sigma$ supported in $[-\tfrac{1}{4},\tfrac{1}{4}]$ and $\operatorname{supp}(h)\subseteq[1,R-1]$ guarantees $f(0)=f(R)=0$ and bounds the oscillator kinetic energy $\|f'\|_2^2$ purely from $W_R(h)=\int_1^{R-1}e^{-\delta' y^2}h(y)^2\dd y$ with \emph{zero derivatives on $h$}. Choosing the even target $\psi_\sigma(z)=\int\phi_\sigma(t)e^{\sqrt{\lambda}zt}\dd t\ge 1$ makes $\langle\psi_\sigma,g\rangle_{L^2(\gamma)}=F_0(0)$ exact, so Hilbert projection duality reduces existence of $h$ to an explicit upper bound on $|F_0(0)|$ for entire functions of order two decaying on $[1,R-1]$. Mapping the first quadrant onto the upper half-disk $\DD_+^A$ ($A=(R-2)^2$) via $u=(w-1)^2$ turns the decay on $[1,R-1]$ into $-\frac{3\delta'}{20\pi}\ln(A/30)$ inside $D(2+i,\tfrac{1}{2})$, which Hadamard's three-circles theorem and Cauchy's derivative estimate propagate to $w=0$. Moreover, padding $y'=\max(y,\tau/2)$ via data processing pins all auxiliary constants $\alpha,D,\lambda$ uniformly in $O(1)$, eliminating any blowup as $y\downarrow 0$ or $\tau\to\infty$.
+  \item \textbf{Degree-3 Operator Receiver Lemma (Section~\ref{sec:receiver}).}
+  For $f(r)=1/\sqrt{\max(1,r)}$, we prove the exact rational-algebraic inequalities
+  \[
+    (1-f(r))^2 \le \frac{1}{4}\,r(r-1)^2
+    \qquad\text{and}\qquad
+    \bigl((r-1)_+\bigr)^2 \le r(r-1)^2
+    \qquad\forall r\ge 0.
+  \]
+  Because the limiting operator $S=P_K$ is a projection ($S^3-2S^2+S=0$), replacing $f(S_M)$ by $I$ in every entry $(i,j)$ and $(\bot,\bot)$ of Goel's decoder $\D_{K,M}$ is controlled by $\Tr\bigl((S_M^3-2S_M^2+S_M)\rho_M\bigr)$, completely eliminating Jackson polynomial approximation and capping Weyl-product length at $h\le 6$.
+  \item \textbf{Exact Stirling-Circle Product-State Telescoping (Section~\ref{sec:stirling}).}
+  Expressing the off-diagonal Dicke operator $\ketbra{D_m^M}{D_n^M}$ as an exact double Cauchy integral over normalized product states on the circles $|\xi_1|=\sqrt{m+1}$ and $|\xi_2|=\sqrt{n+1}$ cancels the exponential growth $(1+r_1^2/M)^{M/2}\sim e^{(m+1)/2}$ against $\sqrt{m!}/(m+1)^{m/2}\sim e^{-m/2}(m+1)^{1/4}$, leaving only a polynomial prefactor $\le 8\sqrt{N_{\mathrm{in}}+1}$. Crucially, the single-pair factors satisfy $|a_M|\le 1$ (by unitarity and CPTP trace-norm contractivity) and $|b_M|\le 1$ (by the exact square $\RePart\mathcal{L}=-\frac{1}{2}|\xi_1-\xi_2+\beta|^2-\frac{y|s|^2}{2}\le 0$), so $|a_M^M-b_M^M|\le M|a_M-b_M|$ yields pure polynomial convergence $O(\operatorname{poly}(K,N_{\mathrm{in}},1/\mu)/\sqrt{M})$ with \emph{zero} exponential blowup in $N_{\mathrm{in}}$.
+  \item \textbf{Direct Jordan remote preparation + Devetak--Winter hashing (Section~\ref{sec:chsh}).}
+  Because Theorem~\ref{thm:transfer} is already dimension-free, Bob never compresses his observables to a finite angle net (improving $\lambda_{\min}$ by $4\times$ from $\delta^2/512$ to $\delta^2/128$), and Alice remotely prepares the single-block positive-$I_c$ state directly on $N_{\mathrm{blk}}=2M(\delta)$ copies per good Jordan block before running Devetak--Winter one-way hashing~\cite{devetakwinter2005}—eliminating compactness covers, outer fidelity-$0.99$ codes, and real quantifier elimination altogether.
+\end{enumerate}
+
+\section{Proof of Theorem~\ref{thm:gaussian}: Quantitative Gaussian Input}\label{sec:thm1}
+
+\subsection{Noise Padding and Canonical Parameter Chain}
+
+Let $|1-\tau|\le y<\tau$. First note that $1-\tau\le y<\tau$ immediately forces $\tau>1/2$ (verified in Lean~4 as \texttt{theorem1\_tau\_gt\_half}). Set
+\[
+  y' := \max\!\left(y,\frac{\tau}{2}\right), \qquad
+  u := \frac{y'}{\tau} \in \left[\frac{1}{2},1\right), \qquad
+  \kappa := 1 - u = \min\!\left(\frac{\tau-y}{\tau},\frac{1}{2}\right) \in \left(0,\frac{1}{2}\right].
+\]
+Since $y'\ge y\ge|1-\tau|$ and $y'<\tau$, $\G_{\tau,y'}=\N_{y'-y}\circ\G_{\tau,y}$ where $\N_{y'-y}$ is the classical additive isotropic Gaussian noise channel of variance $y'-y\ge 0$. By data processing of coherent information, $I_c(\rho,\G_{\tau,y})\ge I_c(\rho,\G_{\tau,y'})$ for every finite-energy state $\rho$. It therefore suffices to construct $\rho$ satisfying~\eqref{eq:thm1-ic}--\eqref{eq:thm1-nbar} for $\G_{\tau,y'}$.
+
+Following Yu~\cite[Eq.~(2)]{yu2026depol}, make the explicit parameter choices
+\begin{equation}\label{eq:explicit-params}
+\begin{aligned}
+  V &:= \max\!\left(2,\,\frac{2y'}{\tau^2-(y')^2}\right), &
+  \alpha &:= \frac{y'+1/V}{4\tau}, &
+  \lambda &:= \alpha - \frac{\tau}{4(V+y')},\\
+  D &:= \alpha + \frac{1}{4u}, &
+  \delta_0 &:= \frac{D}{2}-\alpha, &
+  \delta' &:= \frac{3}{2}\delta_0.
+\end{aligned}
+\end{equation}
+
+\begin{lemma}[Uniform Parameter Bounds]\label{lem:params}
+For every $\tau>1/2$ and $y'\in[\tau/2,\tau)$ with $|1-\tau|\le y'$, the quantities in~\eqref{eq:explicit-params} obey:
+\begin{enumerate}[label=\normalfont(\roman*),leftmargin=2.2em,itemsep=1pt]
+  \item $2 \le V \le \dfrac{8}{3\kappa}$;
+  \item $\dfrac{1}{8}\le\alpha\le\dfrac{1}{2}$ and $0<\lambda<\alpha\le\dfrac{1}{2}$;
+  \item $\dfrac{3}{8}\le D\le 1$, \ $1-2uD\ge\dfrac{3}{8}\kappa>0$, \ $\dfrac{3}{32}\kappa\le\delta_0\le\dfrac{1}{4}$, and $2\alpha+\delta'<D\le 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $1-u^2=\kappa(2-\kappa)\ge\frac{3}{2}\kappa$, $\tau>1/2$, and $u<1$, we have $\frac{2y'}{\tau^2-(y')^2}=\frac{2u}{\tau(1-u^2)}\le\frac{2}{(1/2)(3\kappa/2)}=\frac{8}{3\kappa}$, and $2<\frac{16}{3}\le\frac{8}{3\kappa}$ since $\kappa\le 1/2$, proving (i). For (ii), $\alpha=\frac{u}{4}+\frac{1}{4\tau V}\in[\frac{1}{8},\frac{1}{4}+\frac{1}{4\cdot(1/2)\cdot 2}]=[\frac{1}{8},\frac{1}{2}]$, and
+\[
+  4\tau(V+y')\lambda = (y'+1/V)(V+y')-\tau^2 = \bigl((1+y')^2-\tau^2\bigr) + \frac{y'(V-1)^2}{V} > 0
+\]
+since $1+y'\ge\tau$, $y'>0$, and $V\ge 2$; clearly $\lambda<\alpha\le 1/2$. For (iii), $D=\alpha+\frac{1}{4u}\in[\frac{1}{8}+\frac{1}{4},\frac{1}{2}+\frac{1}{2}]=[\frac{3}{8},1]$. Because $V\ge\frac{2u}{\tau(1-u^2)}$ implies $\frac{u}{\tau V}\le\frac{1-u^2}{2}$,
+\[
+  1 - 2uD = \frac{1-4u\alpha}{2} = \frac{1-u^2-u/(\tau V)}{2} \ge \frac{1-u^2}{4} \ge \frac{3\kappa}{8} > 0.
+\]
+Hence $\delta_0=\frac{D}{2}-\alpha=\frac{1-2uD}{4u}\ge\frac{3\kappa}{32}$, $\delta_0\le\frac{1}{8u}\le\frac{1}{4}$, and $2\alpha+\delta'=\frac{3}{4}D+\frac{1}{2}\alpha<D\le 1$ because $D-2\alpha=2\delta_0>0$. All inequalities in Lemma~\ref{lem:params} are machine-checked over arbitrary rationals in Lean~4 (\texttt{theorem1\_V\_upper}, \texttt{theorem1\_core\_chain}).
+\end{proof}
+
+\subsection{Pre-Mollified $C_c^1(0,R)$ Ansatz and Yu's Receiver/Environment Bounds}
+
+Fix $\sigma:=\frac{1}{4}$ and define the explicit $C_c^1([-\sigma,\sigma])$ probability bump
+\[
+  \phi_\sigma(t) := \frac{15}{16\sigma}\left(1 - \frac{t^2}{\sigma^2}\right)_+^2.
+\]
+Direct integration gives $\phi_\sigma\ge 0$, $\phi_\sigma(-t)=\phi_\sigma(t)$, $\|\phi_\sigma\|_1=\int_{-\sigma}^\sigma\phi_\sigma(t)\dd t=1$, and since $\phi_\sigma$ is unimodal with $\phi_\sigma(0)=\frac{15}{16\sigma}$,
+\begin{equation}\label{eq:bump-deriv}
+  \|\phi_\sigma'\|_1 = 2\phi_\sigma(0) = \frac{15}{8\sigma} = \frac{15}{2}.
+\end{equation}
+For any $R\ge 22$ and any real $h\in L^2([1,R-1])$, set
+\begin{equation}\label{eq:f-ansatz}
+  f(x) := e^{\alpha x^2}(\phi_\sigma * h)(x) = e^{\alpha x^2}\int_{-\sigma}^\sigma \phi_\sigma(t)\,h(x-t)\dd t.
+\end{equation}
+Then $f\in C_c^1(\RR)$ is real-valued with $\operatorname{supp}(f)\subseteq[\frac{3}{4},R-\frac{3}{4}]\subset(0,R)$, so $f_+(x)=f(x)$ and $f_-(x)=f(-x)$ are orthogonal in $L^2(\RR)$ and lie in the domain of $\hat{n}$. Set $Z:=\|f\|_2^2$, $R_f:=\int_0^R e^{-Dx^2}f(x)^2\dd x$, and $W_R(h):=\int_1^{R-1}e^{-\delta' y^2}h(y)^2\dd y$.
+
+\begin{lemma}[Mollifier Weight and Transform Bounds]\label{lem:mollifier}
+For $f$ as in~\eqref{eq:f-ansatz}, let $\gamma$ be the standard normal measure $\mathrm{d}\gamma(z)=(2\pi)^{-1/2}e^{-z^2/2}\dd z$, let $(Tf)(z):=\int_0^\infty f(x)e^{-\alpha x^2+\sqrt{\lambda}zx}\dd x$, and define
+\[
+  \psi_\sigma(z) := \int_{-\sigma}^\sigma \phi_\sigma(t)\,e^{\sqrt{\lambda}zt}\dd t,
+  \qquad
+  (T_0 h)(z) := \psi_\sigma(z)\int_1^{R-1} h(y)\,e^{\sqrt{\lambda}zy}\dd y.
+\]
+Then:
+\begin{enumerate}[label=\normalfont(\roman*),leftmargin=2.2em,itemsep=1pt]
+  \item $Tf = T_0 h$ in $L^2(\gamma)$, $\psi_\sigma(-z)=\psi_\sigma(z)$, and $1\le\psi_\sigma(z)\le\cosh(\sqrt{\lambda}\sigma z)$ for all $z\in\RR$;
+  \item $R_f \le e^{3\delta_0/8}\,W_R(h) \le \frac{5}{4}\,W_R(h)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (i) follows by Fubini's theorem on the compactly supported convolution:
+\begin{align*}
+  (Tf)(z) &= \int_\RR e^{\sqrt{\lambda}zx}\!\left(\int_{-\sigma}^\sigma\phi_\sigma(t)h(x-t)\dd t\right)\!\dd x \\
+          &= \left(\int_{-\sigma}^\sigma \phi_\sigma(t)e^{\sqrt{\lambda}zt}\dd t\right)\!\int_1^{R-1} h(y)e^{\sqrt{\lambda}zy}\dd y = (T_0 h)(z),
+\end{align*}
+and since $\phi_\sigma$ is even and nonnegative with integral $1$, $\psi_\sigma(z)=\int_{-\sigma}^\sigma \phi_\sigma(t)\cosh(\sqrt{\lambda}zt)\dd t$ satisfies $1\le\psi_\sigma(z)\le\cosh(\sqrt{\lambda}\sigma z)$.
+For (ii), since $D-2\alpha=2\delta_0$ and $\phi_\sigma(t)\dd t$ is a probability measure, Jensen's inequality gives
+\[
+  R_f = \int_\RR e^{-2\delta_0 x^2}(\phi_\sigma * h)(x)^2\dd x
+      \le \int_1^{R-1} h(y)^2 \left(\int_{-\sigma}^\sigma \phi_\sigma(t)\,e^{-2\delta_0(y+t)^2}\dd t\right)\dd y.
+\]
+For every $y\in\RR$ and $|t|\le\sigma=\frac{1}{4}$, the exact identity (\texttt{mollifier\_quadratic\_shift} in Lean~4)
+\[
+  2(y+t)^2 - \frac{3}{2}y^2 = \frac{1}{2}(y+4t)^2 - 6t^2 \ge -6\sigma^2 = -\frac{3}{8}
+\]
+gives $e^{-2\delta_0(y+t)^2}\le e^{3\delta_0/8}e^{-\frac{3}{2}\delta_0 y^2}=e^{3\delta_0/8}e^{-\delta' y^2}$. Since $\delta_0\le 1/4$, $e^{3\delta_0/8}\le e^{3/32}<\frac{5}{4}$.
+\end{proof}
+
+Now recall Yu's receiver upper bound~\cite[Eq.~(3)]{yu2026depol} and environment lower bound~\cite[Eq.~(5)]{yu2026depol} for the mixture $\rho=\frac{1}{2Z}(\proj{f_+}+\proj{f_-})$ under $\G_{\tau,y'}$ (both hold verbatim for any real nonzero $f\in C_c^1(0,\infty)$): with $r_f:=|\langle Tf,JTf\rangle|/\|Tf\|_2^2$ ($Jg(z):=g(-z)$),
+\begin{align}
+  Z\,H(L|B) &\le C_{\mathrm{rec}}\,R_f,
+  & C_{\mathrm{rec}} &:= \frac{1+\ln 2}{2} + \frac{1}{4(1-2uD)},
+  \label{eq:yu-rec}\\
+  Z\,H(L|E) &\ge c_{\mathrm{env}}\,\|Tf\|_2^2\,\Bigl[\ln 2 - h\!\Bigl(\frac{1+r_f}{2}\Bigr)\Bigr],
+  & c_{\mathrm{env}} &:= \frac{1}{\sqrt{2\pi\tau(V+y')}},
+  \label{eq:yu-env}
+\end{align}
+where $Z\,I_c(\rho,\G_{\tau,y'})=Z\,H(L|E)-Z\,H(L|B)$. Moreover, the adjoint probe operator $G=\G_{\tau,y'}^*(\proj{\psi_V})$ satisfies $0\le G\le I$ and $\langle f,Gf\rangle=c_{\mathrm{env}}\|Tf\|_2^2$~\cite[Eq.~(4)]{yu2026depol}, giving the exact lower bound
+\begin{equation}\label{eq:Z-lower}
+  Z = \langle f,f\rangle \ge \langle f,Gf\rangle = c_{\mathrm{env}}\|Tf\|_2^2.
+\end{equation}
+From Lemma~\ref{lem:params} we immediately obtain $1<C_{\mathrm{rec}}\le\frac{1+\ln 2}{2}+\frac{2}{3\kappa}<\frac{2}{\kappa}$ (since $\kappa\le\frac{1}{2}$) and, using $y'<\tau$, $V\le\frac{8}{3\kappa}$, and $\tau>\frac{1}{2}$ (so $\tau(\tau+3/\kappa)\le\frac{7\tau^2}{\kappa}$),
+\begin{equation}\label{eq:cenv-bound}
+  \frac{1}{c_{\mathrm{env}}} \le \sqrt{2\pi\tau\!\left(\tau+\frac{8}{3\kappa}\right)} \le \frac{\sqrt{14\pi}\,\tau}{\sqrt{\kappa}}.
+\end{equation}
+
+\subsection{Exact Hilbert Projection Duality}
+
+Set
+\begin{equation}\label{eq:eta0-eps}
+  \eta_0^2 := \frac{c_{\mathrm{env}}}{15\,C_{\mathrm{rec}}},
+  \qquad
+  \varepsilon := \frac{1}{4\eta_0} = \sqrt{\frac{15\,C_{\mathrm{rec}}}{16\,c_{\mathrm{env}}}}.
+\end{equation}
+Notice that $c_{\mathrm{env}}\le(2\pi\cdot\frac{1}{2}\cdot\frac{9}{4})^{-1/2}<0.4$ and $C_{\mathrm{rec}}>1$, so $\varepsilon^2>\frac{15}{16\cdot 0.4}>2.3>1$; on the upper side,~\eqref{eq:cenv-bound} and $C_{\mathrm{rec}}<2/\kappa$ give
+\begin{equation}\label{eq:eps-upper}
+  1 < \varepsilon^2 \le \frac{15\sqrt{14\pi}}{8}\,\frac{\tau}{\kappa^{3/2}} < \frac{13\,\tau}{\kappa^{3/2}}.
+\end{equation}
+
+\begin{lemma}[Sufficient Approximation Condition via Exact Duality]\label{lem:duality}
+Suppose $R\ge 22$ is such that every real $g\in L^2_\RR(\gamma)$ obeying
+\begin{equation}\label{eq:dual-hyp}
+  \|g\|_{L^2(\gamma)} \le 1
+  \qquad\text{and}\qquad
+  \int_1^{R-1} e^{\delta' y^2}\bigl|F_0(y)\bigr|^2\dd y \le \varepsilon^2,
+  \qquad
+  F_0(w) := \int_\RR g(z)\psi_\sigma(z)\,e^{\sqrt{\lambda}zw}\dd\gamma(z),
+\end{equation}
+satisfies $|F_0(0)|<\frac{1}{4}$. Then there exists a real $h\in L^2([1,R-1])$ with $\|T_0 h-\psi_\sigma\|_{L^2(\gamma)}<\frac{1}{4}$ and $W_R(h)<\eta_0^2$. For the resulting $f$ in~\eqref{eq:f-ansatz}, the mixture $\rho$ obeys~\eqref{eq:thm1-ic} and~\eqref{eq:thm1-nbar} at radius $R$.
+\end{lemma}
+
+\begin{proof}
+Consider the bounded linear operator $A:=T_0:\mathcal{H}_1\to\mathcal{H}_2$ between the real Hilbert spaces $\mathcal{H}_1:=L^2_\RR([1,R-1],e^{-\delta' y^2}\dd y)$ and $\mathcal{H}_2:=L^2_\RR(\gamma)$. For any $h\in\mathcal{H}_1$ and $g\in\mathcal{H}_2$, Fubini's theorem gives
+\[
+  \langle A h, g\rangle_{\mathcal{H}_2}
+  = \int_1^{R-1} h(y)\,F_0(y)\dd y
+  = \int_1^{R-1} h(y)\bigl(e^{\delta' y^2}F_0(y)\bigr)e^{-\delta' y^2}\dd y,
+\]
+so $(A^* g)(y)=e^{\delta' y^2}F_0(y)$ and $\|A^* g\|_{\mathcal{H}_1}^2=\int_1^{R-1}e^{\delta' y^2}|F_0(y)|^2\dd y$. Moreover, $\langle\psi_\sigma,g\rangle_{\mathcal{H}_2}=F_0(0)$.
+
+For any $\nu>0$, minimizing the strictly convex functional $Q(h):=\|Ah-\psi_\sigma\|_{\mathcal{H}_2}^2+\nu\|h\|_{\mathcal{H}_1}^2$ yields $(A^*A+\nu I)h_*=A^*\psi_\sigma$, whence $Q(h_*)=\langle\psi_\sigma,M^{-1}\psi_\sigma\rangle_{\mathcal{H}_2}$ with $M:=I+\nu^{-1}AA^*>0$. By Cauchy--Schwarz for $M$, $|\langle\psi_\sigma,g\rangle|^2\le\langle\psi_\sigma,M^{-1}\psi_\sigma\rangle\langle g,Mg\rangle$ with equality at $g=M^{-1}\psi_\sigma$, giving the exact identity
+\[
+  \inf_{h\in\mathcal{H}_1}\Bigl(\|T_0 h-\psi_\sigma\|_{L^2(\gamma)}^2 + \varepsilon^2 W_R(h)\Bigr)
+  = \sup_{g\in\mathcal{H}_2\setminus\{0\}} \frac{|F_0(0)|^2}{\|g\|_{L^2(\gamma)}^2 + \varepsilon^{-2}\int_1^{R-1}e^{\delta' y^2}|F_0(y)|^2\dd y}.
+\]
+Any $g$ normalizing the denominator to $1$ satisfies~\eqref{eq:dual-hyp}, so the supremum is strictly below $1/16$ (note the maximizer $g_*=M^{-1}\psi_\sigma$ is attained!). Hence there exists real $h\in\mathcal{H}_1$ with $\|T_0 h-\psi_\sigma\|_{L^2(\gamma)}<\frac{1}{4}$ and $\varepsilon^2 W_R(h)<\frac{1}{16}$, i.e.\ $W_R(h)<\eta_0^2$.
+
+Split $T_0 h = T_{\mathrm{even}} + T_{\mathrm{odd}}$ into orthogonal even and odd parts in $L^2(\gamma)$. Since $\psi_\sigma$ is even with $\|\psi_\sigma\|_2\ge 1$, $\|T_{\mathrm{even}}-\psi_\sigma\|_2^2+\|T_{\mathrm{odd}}\|_2^2<1/16$, so $\|T_{\mathrm{odd}}\|_2<\frac{1}{4}$ and $\|T_{\mathrm{even}}\|_2>\frac{3}{4}$. Therefore $\|Tf\|_2^2=\|T_{\mathrm{even}}\|_2^2+\|T_{\mathrm{odd}}\|_2^2>\frac{9}{16}>\frac{1}{2}$, and by \texttt{hilbert\_duality\_overlap\_bound} in Lean~4,
+\[
+  r_f = \frac{\|T_{\mathrm{even}}\|_2^2 - \|T_{\mathrm{odd}}\|_2^2}{\|T_{\mathrm{even}}\|_2^2 + \|T_{\mathrm{odd}}\|_2^2}
+      > \frac{9/16 - 1/16}{9/16 + 1/16} = \frac{4}{5}.
+\]
+Hence $(1+r_f)/2>9/10$, so $\ln 2-h((1+r_f)/2)>\ln 2-h(9/10)>1/3$ (verified in Lean~4; see Table~\ref{tab:lean}, \code{binary\_entropy\_\allowbreak margin\_gt\_one\_third}). Plugging this into~\eqref{eq:yu-env} gives $E_{\mathrm{low}}:=c_{\mathrm{env}}\|Tf\|_2^2[\ln 2-h((1+r_f)/2)]>\frac{1}{6}c_{\mathrm{env}}$. Meanwhile Lemma~\ref{lem:mollifier}(ii) and~\eqref{eq:eta0-eps} give
+\[
+  C_{\mathrm{rec}}\,R_f \le \frac{5}{4}C_{\mathrm{rec}}\,W_R(h) < \frac{5}{4}C_{\mathrm{rec}}\,\eta_0^2 = \frac{c_{\mathrm{env}}}{12} < \frac{1}{2}E_{\mathrm{low}}.
+\]
+Thus $Z\,I_c(\rho,\G_{\tau,y'})\ge E_{\mathrm{low}}-C_{\mathrm{rec}}R_f>\frac{1}{2}E_{\mathrm{low}}>C_{\mathrm{rec}}R_f$. Since $f\ne 0$ (as $\|Tf\|_2>0$), $R_f>0$, and $Z=\int_0^R f(x)^2\dd x\le e^{DR^2}R_f$. Dividing by $Z$ cancels $R_f$ identically:
+\[
+  I_c(\rho,\G_{\tau,y}) \ge I_c(\rho,\G_{\tau,y'}) > \frac{C_{\mathrm{rec}}R_f}{e^{DR^2}R_f} = C_{\mathrm{rec}}\,e^{-DR^2} > e^{-R^2}
+\]
+(using $C_{\mathrm{rec}}>1$ and $D\le 1$). Finally, for the mean photon number, differentiating~\eqref{eq:f-ansatz} gives $f'(x)=2\alpha x f(x)+e^{\alpha x^2}(\phi_\sigma'*h)(x)$. Using $(a+b)^2\le 2a^2+2b^2$, Young's convolution inequality $\|\phi_\sigma'*h\|_2\le\|\phi_\sigma'\|_1\|h\|_2$,~\eqref{eq:bump-deriv}, $\|h\|_2^2\le e^{\delta' R^2}W_R(h)$,~\eqref{eq:Z-lower} ($Z>\frac{1}{2}c_{\mathrm{env}}$), and $W_R(h)/Z<\frac{2}{15 C_{\mathrm{rec}}}<\frac{2}{15}$, together with $\alpha\le\frac{1}{2}$ and $2\alpha+\delta'<D\le 1$ (Lemma~\ref{lem:params}), we obtain
+\begin{align*}
+  \bar{n}(\rho)
+  &= \frac{1}{4Z}\int_0^R \bigl(x^2 f(x)^2 + 4 f'(x)^2\bigr)\dd x - \frac{1}{2} \\
+  &\le \left(\frac{1}{4}+8\alpha^2\right)\!R^2 + 2\|\phi_\sigma'\|_1^2\,e^{(2\alpha+\delta')R^2}\frac{W_R(h)}{Z}
+   \le \frac{9}{4}R^2 + 15\,e^{R^2} \le 18\,e^{R^2},
+\end{align*}
+since $x\le e^x$ for all $x\ge 0$.
+\end{proof}
+
+\subsection{Half-Disk Poisson--Jensen, Hadamard Three Circles, and Cauchy Estimate}
+
+It remains to verify the hypothesis of Lemma~\ref{lem:duality} at $R=R_*(\tau,y)$. Let $g\in L^2_\RR(\gamma)$ satisfy~\eqref{eq:dual-hyp}.
+
+\paragraph{Step 1: Entire growth and primitive.}
+For every $w\in\CC$, Cauchy--Schwarz, Lemma~\ref{lem:mollifier}(i), and $\cosh^2(az)=\frac{1}{2}+\frac{1}{4}(e^{2az}+e^{-2az})$ give
+\begin{align*}
+  |F_0(w)|^2 &\le \|g\|_2^2 \int_\RR \cosh^2(\sqrt{\lambda}\sigma z)\,e^{2\sqrt{\lambda}(\RePart w)z}\dd\gamma(z) \\
+  &= \frac{1}{2}e^{2\lambda(\RePart w)^2} + \frac{1}{4}e^{2\lambda(\RePart w+\sigma)^2} + \frac{1}{4}e^{2\lambda(\RePart w-\sigma)^2}
+   \le e^{2\lambda(|\RePart w|+\sigma)^2},
+\end{align*}
+so $|F_0(w)|\le\exp\bigl(\lambda(|\RePart w|+\sigma)^2\bigr)$ for all $w\in\CC$, and $F_0$ is entire. Define the entire primitive
+\[
+  H(w) := -\int_w^{R-1} F_0(t)\dd t, \qquad H'(w) = F_0(w).
+\]
+For real $x\in[1,R-1]$, Cauchy--Schwarz and $t^2\ge x^2+(t-x)^2$ ($t\ge x\ge 0$) give
+\begin{equation}\label{eq:H-real-decay}
+  |H(x)| \le \varepsilon\left(\int_x^\infty e^{-\delta' t^2}\dd t\right)^{\!1/2}
+         \le \varepsilon\left(\frac{\sqrt{\pi}}{2\sqrt{\delta'}}\right)^{\!1/2} e^{-\frac{\delta'}{2}x^2}
+         \le K_\varepsilon\,e^{-\frac{\delta'}{2}x^2},
+  \qquad
+  K_\varepsilon := \frac{\varepsilon}{(\delta')^{1/4}} > 1
+\end{equation}
+(since $(\sqrt{\pi}/2)^{1/2}<0.95<1$, $\varepsilon>1$, and $\delta'\le 3/8<1$). For any $w\in\CC$, integrating $H(w)=H(1)+\int_1^w F_0(\zeta)\dd\zeta$ along the straight segment from $1$ to $w$ gives
+\begin{equation}\label{eq:H-global}
+  |H(w)| \le K_\varepsilon + |w-1|\,\exp\!\Bigl(\lambda\bigl(\max(1,|\RePart w|)+\sigma\bigr)^2\Bigr).
+\end{equation}
+In particular, for every $z$ in the closed first quadrant ($\RePart z\ge 0$, $\ImPart z\ge 0$), $|H(1+z)|\le K_\varepsilon(1+|z|)\exp\bigl(\lambda(1+\sigma+\RePart z)^2\bigr)$.
+
+\paragraph{Step 2: Half-disk Poisson--Jensen bound on $\overline{D(2+i,1/2)}$.}
+Set $A:=(R-2)^2\ge 400$ (since $R\ge 22$) and consider the upper half-disk $\DD_+^A:=\{u\in\CC:|u|<A,\ \ImPart u>0\}$. Using the principal square root $\sqrt{re^{i\phi}}=\sqrt{r}\,e^{i\phi/2}$ ($\phi\in[0,\pi]$), the function $G(u):=H(1+\sqrt{u})$ is holomorphic on $\DD_+^A$ and continuous on $\overline{\DD_+^A}$. For any $\epsilon>0$, $s_\epsilon(u):=\frac{1}{2}\ln(|G(u)|^2+\epsilon^2)$ is $C^\infty$ subharmonic on $\DD_+^A$ (its Laplacian is $\frac{2\epsilon^2|G'|^2}{(|G|^2+\epsilon^2)^2}\ge 0$) and continuous on $\overline{\DD_+^A}$. By the maximum principle against the explicit Dirichlet Poisson integral on $\DD_+^A$,
+\begin{equation}\label{eq:half-disk-poisson}
+  s_\epsilon(u) \le \int_{-A}^A s_\epsilon(t)\,P_{\mathrm{diam}}(u,t)\dd t + \int_0^\pi s_\epsilon(Ae^{i\phi})\,P_{\mathrm{arc}}(u,Ae^{i\phi})\dd\phi
+  \qquad (u=x+iy\in\DD_+^A),
+\end{equation}
+where the diameter and semicircle Poisson kernels (obtained by reflection across $\RR$ from the disk of radius $A$) are
+\begin{align*}
+  P_{\mathrm{diam}}(x+iy,t) &:= \frac{y}{\pi}\!\left(\frac{1}{(t-x)^2+y^2}-\frac{A^2}{(A^2-tx)^2+t^2 y^2}\right), \\
+  P_{\mathrm{arc}}(x+iy,Ae^{i\phi}) &:= \frac{2Ay(A^2-|u|^2)\sin\phi}{\pi|Ae^{i\phi}-u|^2|Ae^{i\phi}-\bar{u}|^2}.
+\end{align*}
+Both kernels are strictly positive on $\DD_+^A$ (for $P_{\mathrm{diam}}$, $(A^2-tx)^2+t^2y^2-A^2((t-x)^2+y^2)=(A^2-t^2)(A^2-x^2-y^2)>0$, verified in Lean~4 as \texttt{half\_disk\_poisson\_positivity}) and satisfy $\int_{-A}^A P_{\mathrm{diam}}+\int_0^\pi P_{\mathrm{arc}}=1$. Bounding $s_\epsilon$ on $\partial\DD_+^A$ by our continuous upper bounds below and letting $\epsilon\downarrow 0$ via monotone convergence transfers~\eqref{eq:half-disk-poisson} to $\ln|G(u)|$.
+
+Restrict to $z\in\overline{D(1+i,\frac{1}{2})}$ and put $u=z^2=x+iy$. Writing $z=(1+a)+i(1+b)$ with $a^2+b^2\le 1/4$, one checks directly that $|u|=|z|^2\le(\sqrt{2}+\frac{1}{2})^2<4$, $|x|\le\sqrt{2}+\frac{1}{2}<2$, and $y=2(1+a)(1+b)\in[2(1-\frac{1}{2\sqrt{2}})^2,2(1+\frac{1}{2\sqrt{2}})^2]\subset[\frac{4}{5},4]$. We bound the three boundary contributions for any such $u$ and $A\ge 400$ (factoring out $\ln K_\varepsilon$ via $\int P_{\mathrm{diam}}+\int P_{\mathrm{arc}}=1$):
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Positive diameter $t\in[0,A]$:} By~\eqref{eq:H-real-decay}, $\ln|G(t)|\le\ln K_\varepsilon-\frac{\delta'}{2}(1+\sqrt{t})^2\le\ln K_\varepsilon-\frac{\delta'}{2}t$. On $t\in[10,A/3]$, \texttt{half\_disk\_poisson\_lower\_bound} in Lean~4 proves $(t-x)^2+y^2\le\frac{8}{5}t^2$ and $(A^2-tx)^2+t^2y^2\ge 6A^2t^2$, so $P_{\mathrm{diam}}(u,t)\ge\frac{y}{\pi}(\frac{5}{8}-\frac{1}{6})t^{-2}=\frac{11y}{24\pi t^2}$. Since $y\ge\frac{4}{5}$,
+  \[
+    -\frac{\delta'}{2}\int_0^A t\,P_{\mathrm{diam}}(u,t)\dd t
+    \le -\frac{\delta'}{2}\cdot\frac{11\cdot(4/5)}{24\pi}\int_{10}^{A/3}\frac{\dd t}{t}
+    = -\frac{11\delta'}{60\pi}\ln\!\left(\frac{A}{30}\right)
+    < -\frac{3\delta'}{20\pi}\ln\!\left(\frac{A}{30}\right).
+  \]
+  \item \emph{Negative diameter $t=-s\in[-A,0]$:} Here $1+\sqrt{t}=1+i\sqrt{s}$ has $\RePart=1$, so~\eqref{eq:H-global} and $\lambda\le\frac{1}{2}$, $\sigma=\frac{1}{4}$ give $\ln|G(-s)|\le\ln K_\varepsilon+\frac{25}{32}+\ln(1+\sqrt{s})$. On $s\in[0,4]$, $\ln(1+\sqrt{s})\le\ln 3$; on $s\in[4,A]$, $|s+x|\ge s-2\ge s/2$ and $\ln(1+\sqrt{s})\le\sqrt{s}$, so
+  \[
+    \int_{-A}^0 \ln(1+\sqrt{|t|})\,P_{\mathrm{diam}}(u,t)\dd t
+    \le \ln 3 + \frac{y}{\pi}\int_4^\infty \frac{\sqrt{s}}{s^2/4}\dd s
+    = \ln 3 + \frac{4y}{\pi} \le \ln 3 + \frac{16}{\pi} < 7.
+  \]
+  Adding $\frac{25}{32}<1$ bounds the non-$\ln K_\varepsilon$ contribution by $8$.
+  \item \emph{Semicircle $u=Ae^{i\phi}$, $\phi\in[0,\pi]$:} Here $\RePart(\sqrt{u})=\sqrt{A}\cos(\phi/2)$, so $(1+\sigma+\sqrt{A}\cos(\phi/2))^2\le 2(1+\sigma)^2+2A\cos^2(\phi/2)$ and $\lambda\le\frac{1}{2}$ give $\ln|G(Ae^{i\phi})|\le\ln K_\varepsilon+\ln(1+\sqrt{A})+\frac{25}{16}+A\cos^2(\phi/2)$. Since $|u|\le 4\le 0.01A$ and $y\le 4$, $|Ae^{i\phi}-u|\ge 0.99A$ and $|Ae^{i\phi}-\bar{u}|\ge 0.99A$, so $P_{\mathrm{arc}}(u,Ae^{i\phi})\le\frac{2y\sin\phi}{\pi(0.99)^4 A}\le\frac{8.4\sin\phi}{\pi A}$. Using $\int_0^\pi\sin\phi\dd\phi=2$, $\int_0^\pi\cos^2(\phi/2)\sin\phi\dd\phi=1$, and $(\ln 21+\frac{25}{16})/400<0.012$, the non-$\ln K_\varepsilon$ contribution is at most $\frac{8.4}{\pi}(1+2\cdot 0.012)<3$.
+\end{itemize}
+Combining all three pieces, for every $w=1+z\in\overline{D(2+i,\frac{1}{2})}$,
+\begin{equation}\label{eq:M1-bound}
+  \ln|H(w)| \le \ln K_\varepsilon + 11 - \frac{3\delta'}{20\pi}\ln\!\left(\frac{A}{30}\right).
+\end{equation}
+
+\paragraph{Step 3: Hadamard three circles and Cauchy derivative bound.}
+Center three concentric disks at $w_0:=2+i$ with radii $r_1:=\frac{1}{2}$, $r_2:=3$, $r_3:=6$, and let $M_j:=\max_{|w-w_0|=r_j}|H(w)|$. Notice that $|w_0|=\sqrt{5}$, and $\sqrt{5}+\frac{1}{2}<3$ (\texttt{hadamard\_geometry\_and\_exponent} in Lean~4), so $\overline{D(0,\frac{1}{2})}\subset\overline{D(w_0,r_2)}$. On $|w-w_0|=6$, we have $|\RePart w|\le 8$ and $|w-1|\le\sqrt{2}+6<8$, so~\eqref{eq:H-global} with $\lambda\le\frac{1}{2}$ gives
+\[
+  M_3 \le K_\varepsilon + 8\,e^{\frac{1}{2}(8+\frac{1}{4})^2} \le K_\varepsilon\cdot 9\,e^{34.03125}
+  \implies \ln M_3 \le \ln K_\varepsilon + 37.
+\]
+By Hadamard's three-circles theorem with $\theta:=\frac{\ln(r_3/r_2)}{\ln(r_3/r_1)}=\frac{\ln 2}{\ln 12}$,
+\[
+  \ln M_2 \le \theta\ln M_1 + (1-\theta)\ln M_3
+          \le \ln K_\varepsilon + 37 - \frac{3\theta\delta'}{20\pi}\ln\!\left(\frac{A}{30}\right).
+\]
+In Lean~4 (\texttt{hadamard\_geometry\_and\_exponent}), we certify $12^{27}<2^{100}$ (hence $\theta>\frac{27}{100}$) and $20\cdot 22\cdot 100<3\cdot 27\cdot 7\cdot 80$ (hence with $\pi<\frac{22}{7}$, $\frac{3\theta}{20\pi}>\frac{1}{80}$). By Cauchy's derivative estimate on $\overline{D(0,\frac{1}{2})}\subset\overline{D(w_0,r_2)}$,
+\[
+  \ln|F_0(0)| = \ln|H'(0)| \le \ln(2M_2) \le \ln 2 + \ln K_\varepsilon + 37 - \frac{\delta'}{80}\ln\!\left(\frac{A}{30}\right).
+\]
+This is strictly less than $-\ln 4$ whenever $\ln(A/30)\ge\frac{80}{\delta'}(\ln K_\varepsilon+40)$. Using $\delta'=\frac{3}{2}\delta_0\ge\frac{9\kappa}{64}$ (Lemma~\ref{lem:params}),~\eqref{eq:eps-upper}, and $\tau>\frac{1}{2}$, we get
+\[
+  K_\varepsilon^2 = \frac{\varepsilon^2}{\sqrt{\delta'}}
+  < \frac{13\tau}{\kappa^{3/2}}\cdot\frac{8}{3\sqrt{\kappa}}
+  < \frac{35\tau}{\kappa^2} < \frac{70\tau^2}{\kappa^2},
+\]
+so $\ln K_\varepsilon\le\frac{1}{2}\ln 70+\ln(\tau/\kappa)<2.2+\ln(\tau/\kappa)$ and $\frac{40}{\delta'}\le\frac{2560}{9\kappa}<285/\kappa$, whence
+\[
+  \ln\!\left(2+\sqrt{30}\,\exp\!\left(\frac{40}{\delta'}(\ln K_\varepsilon+40)\right)\right)
+  \le \frac{300}{\kappa}\left(45+\ln\frac{\tau}{\kappa}\right) = \ln R_*(\tau,y).
+\]
+Thus $R=R_*(\tau,y)$ satisfies both $A=(R-2)^2\ge 400$ and $\ln(A/30)\ge\frac{80}{\delta'}(\ln K_\varepsilon+40)$, yielding $|F_0(0)|<\frac{1}{4}$. Applying Lemma~\ref{lem:duality} completes the proof of Theorem~\ref{thm:gaussian}. \hfill$\square$
+
+\section{Proof of Theorem~\ref{thm:transfer}: Quantitative Finite-Block Transfer}\label{sec:transfer}
+
+\subsection{Two-Block Phase Cancellation and Dimensionless Reduction}
+
+Let $T=\N^{\otimes n}$, $\Phi=T^*$, unit vector $u$, centered $Z$ ($\|Z\|\le B$), $g=\|\Phi(Z)^\dagger u\|>0$, $v=\Phi(Z)^\dagger u/g\perp u$, $\rho=T(\proj{u})$, $C=T(\ketbra{v}{u})$, $a=\Tr(\rho ZZ^\dagger)$, $b=\Tr(\rho Z^\dagger Z)$, $d:=a-b$, and $\gamma=2g^2-(a+b)>0$. By the unital Schwarz inequality, $g^2=\|\Phi(Z)^\dagger u\|^2\le\langle u,\Phi(ZZ^\dagger)u\rangle=a\le B^2$, and $b\ge 0$, so
+\[
+  0 < \gamma = 2g^2-(a+b) \le 2a-(a+b) = d \le a \le B^2,
+  \qquad
+  \mu := \frac{\gamma}{B^2} \in (0,1].
+\]
+Following Goel~\cite[Section~2.2]{goel2026}, on two independent blocks define
+\[
+  U := u\otimes u, \quad
+  V := \frac{v\otimes u + i\,u\otimes v}{\sqrt{2}}, \quad
+  A := \frac{Z\otimes I - i\,I\otimes Z}{\sqrt{2d}}, \quad
+  X := A+A^\dagger, \quad Y := \frac{A-A^\dagger}{i}.
+\]
+Setting $\sigma:=T^{\otimes 2}(\proj{U})=\rho^{\otimes 2}$, $C':=T^{\otimes 2}(\ketbra{V}{U})$, and $\sigma_V:=T^{\otimes 2}(\proj{V})$, direct expansion using centering $\Tr(Z\rho)=0$ and $(-i)^2=-1$ yields
+\begin{equation}\label{eq:two-block-moments}
+  \Tr(A\sigma)=\Tr(A^2\sigma)=\Tr(AC'^\dagger)=0,\quad
+  \Tr(AA^\dagger\sigma)=\frac{a}{d},\quad
+  \Tr(A^\dagger A\sigma)=\frac{b}{d},\quad
+  \Tr(AC')=\frac{g}{\sqrt{d}}.
+\end{equation}
+Hence the ordered second-moment matrix of $(X,Y)$ on $\sigma$ is $wI+i\Omega$ ($\Omega=\begin{psmallmatrix}0&1\\-1&0\end{psmallmatrix}$), where
+\[
+  w := \frac{a+b}{d}, \qquad
+  \tau := \frac{g^2}{d}, \qquad
+  y := w - \tau = \frac{a+b-g^2}{d}.
+\]
+The extracted one-mode Gaussian channel $\G_{\tau,y}$ obeys $|1-\tau|\le y<\tau$ (since $y-(1-\tau)=2b/d\ge 0$, $y-(\tau-1)=2(a-g^2)/d\ge 0$, and $\tau-y=\gamma/d>0$), and its parameters are controlled solely by $\mu$:
+\begin{equation}\label{eq:mu-pinning}
+  \|X\|,\|Y\|\le 2\|A\|\le\frac{2\sqrt{2}B}{\sqrt{d}}\le\Lambda:=2\sqrt{\frac{2}{\mu}},\qquad
+  \frac{1}{2}<\tau\le\frac{1}{\mu},\qquad
+  \kappa = \min\!\left(\frac{\gamma}{g^2},\frac{1}{2}\right)\ge\frac{\mu}{2},\qquad
+  \frac{\tau}{\kappa}\le\frac{2}{\mu^2}.
+\end{equation}
+Apply Theorem~\ref{thm:gaussian} to $\G_{\tau,y}$: since $\frac{300}{\kappa}(45+\ln(\tau/\kappa))\le\frac{600}{\mu}(46+2\ln(1/\mu))=\ln R_\mu$ (eq.~\eqref{eq:thm2-R}), we obtain a rank-two input $\rho_{\mathrm{in}}$ with purification $\ket{\Psi}_{FR}$ ($\dim F=2$), $E:=e^{R_\mu^2}$, and
+\[
+  I_0 := I_c(\rho_{\mathrm{in}},\G_{\tau,y}) \ge E^{-1}\ \text{(nats)},
+  \qquad
+  \bar{n} := \Tr(\rho_{\mathrm{in}}\hat{n}) \le 18\,E.
+\]
+Under $\G_{\tau,y}$, $\langle Q^2+P^2\rangle_{\G(\rho_{\mathrm{in}})}=\tau(4\bar{n}+2)+2y$, so the output mean photon number satisfies
+\[
+  \bar{n}_{\mathrm{out}} := \Tr\bigl(\G_{\tau,y}(\rho_{\mathrm{in}})\,\hat{n}\bigr)
+  = \tau\bar{n} + \frac{\tau+y-1}{2} \le \tau(\bar{n}+1) \le \frac{19}{\mu}\,E.
+\]
+
+\subsection{Output and Input Fock Cutoffs}
+
+By Winter's tight conditional-entropy continuity bound~\cite[Lemma~2]{winter2016} (in the relative-entropy form valid for arbitrary infinite-dimensional $B$ and $\dim F=2$, see~\cite[Eq.~(6)]{yu2026depol}), if two states $\omega_{FB},\tilde\omega_{FB}$ satisfy $\frac{1}{2}\|\omega-\tilde\omega\|_1\le e\in(0,1]$, then
+\[
+  \bigl|H(F|B)_\omega - H(F|B)_{\tilde\omega}\bigr|
+  \le 2e\ln 2 + (1+e)\,h\!\left(\frac{e}{1+e}\right)
+  \le 4\sqrt{e}.
+\]
+(Indeed, $(1+e)h(\frac{e}{1+e})=(1+e)\ln(1+e)+e\ln(1/e)\le(2\ln 2+2/e)\sqrt{e}$, giving a global constant $4\ln 2+2/e<3.51<4$, verified numerically to $<2.78$ across $(0,1]$.) Thus every trace-distance error $e\le I_0^2/256$ alters $I_c(F\rangle B)=-H(F|B)$ by at most $I_0/4$.
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{Output cutoff $K$.} Let $P_K:=\sum_{j=0}^K\proj{j}$ and $\T_K(\sigma):=P_K\sigma P_K+\Tr[(I-P_K)\sigma]\proj{\bot}$ on $\CC^{K+2}$. For $\omega_{FB}:=(\id_F\otimes\G_{\tau,y})(\proj{\Psi})$, Markov's inequality gives $\varepsilon_{\mathrm{out}}:=\Tr[(I-P_K)\omega_B]\le\bar{n}_{\mathrm{out}}/(K+1)$. Gentle measurement gives $\frac{1}{2}\|(\id_F\otimes\T_K)(\omega_{FB})-\omega_{FB}\oplus 0\|_1\le\sqrt{\varepsilon_{\mathrm{out}}}+\frac{1}{2}\varepsilon_{\mathrm{out}}\le\frac{3}{2}\sqrt{\varepsilon_{\mathrm{out}}}$. Choosing
+  \[
+    K := \left\lceil\frac{3\times 10^6}{\mu}\,E^5\right\rceil
+  \]
+  ensures $\frac{3}{2}\sqrt{\varepsilon_{\mathrm{out}}}\le\frac{3}{2}\sqrt{\frac{19E/\mu}{3\times 10^6 E^5/\mu}}<\frac{1}{256}E^{-2}\le\frac{I_0^2}{256}$, preserving $I_c\ge\frac{3}{4}I_0$.
+  \item \textbf{Input cutoff $N_{\mathrm{in}}$.} Let $\ket{\Psi_{N_{\mathrm{in}}}}_{FR}:=(I_F\otimes P_{N_{\mathrm{in}}})\ket{\Psi}/\sqrt{1-\varepsilon_{\mathrm{in}}}$ where $\varepsilon_{\mathrm{in}}:=\Tr[(I-P_{N_{\mathrm{in}}})\rho_{\mathrm{in}}]\le\bar{n}/(N_{\mathrm{in}}+1)$. The exact pure-state trace distance is $\frac{1}{2}\|\proj{\Psi}-\proj{\Psi_{N_{\mathrm{in}}}}\|_1=\sqrt{\varepsilon_{\mathrm{in}}}$, which contracts under the CPTP map $\id_F\otimes(\T_K\circ\G_{\tau,y})$. Choosing
+  \[
+    N_{\mathrm{in}} := \left\lceil 1.2\times 10^6\,E^5\right\rceil
+  \]
+  ensures $\sqrt{\varepsilon_{\mathrm{in}}}\le\sqrt{\frac{18E}{1.2\times 10^6 E^5}}<\frac{1}{256}E^{-2}\le\frac{I_0^2}{256}$, so the finite-dimensional limiting state $\sigma_{FB'}^{(\infty)}:=(\id_F\otimes\T_K\circ\G_{\tau,y})(\proj{\Psi_{N_{\mathrm{in}}}})$ on $\CC^2_F\otimes\CC^{K+2}_{B'}$ obeys $I_c(F\rangle B')_{\sigma^{(\infty)}}\ge\frac{1}{2}I_0$.
+\end{enumerate}
+
+\subsection{Degree-3 Operator Receiver Lemma and Weyl Kernel Bounds}\label{sec:receiver}
+
+For any $M\ge N_{\mathrm{in}}$, encode $\ket{m}$ ($0\le m\le N_{\mathrm{in}}$) isometrically onto the normalized symmetric Dicke state $\ket{D_m^M}$ of $m$ letters $V$ and $M-m$ letters $U$ across $M$ pairs ($2nM$ uses of $\N$), yielding $\ket{\Psi_M}_{FA^{2nM}}$ and output $\omega_M:=(\id_F\otimes T^{\otimes 2M})(\proj{\Psi_M})$ with marginal $\rho_M:=\Tr_F(\omega_M)\ge 0$ and blocks $\omega_{a,b}:=(\bra{a}_F\otimes I)\omega_M(\ket{b}_F\otimes I)$ ($a,b\in\{0,1\}$).
+
+Recall Goel's trace-preserving Weyl-inversion decoder $\D_{K,M}$~\cite[Section~2.3]{goel2026}. Write $w_M(z):=\exp\bigl(i(z_1 X+z_2 Y)/\sqrt{M}\bigr)$, $W_M(z):=w_M(z)^{\otimes M}$, and the exact Weyl kernel of $B_j:=\ketbra{0}{j}$ as
+\[
+  h_j(z) := \frac{1}{\pi}\Tr\bigl(B_j W(-z)\bigr) = \frac{1}{\pi}\bra{j}W(-z)\ket{0}
+         = \frac{1}{\pi\sqrt{j!}}\,(z_2 - i z_1)^j\,e^{-|z|^2/2},
+\]
+define $B_{j,M}:=\int_{\RR^2}h_j(z)W_M(z)\dd^2 z$, $S_M:=\sum_{j=0}^K B_{j,M}^\dagger B_{j,M}\ge 0$, $f(r):=1/\sqrt{\max(1,r)}$, and $D_{j,M}:=B_{j,M}f(S_M)$. Then $\D_{K,M}(\omega)$ outputs matrix entries $\bra{i}\D_{K,M}(\omega)\ket{j}=\Tr(D_{j,M}^\dagger D_{i,M}\omega)$ ($0\le i,j\le K$), overflow flag $\bra{\bot}\D_{K,M}(\omega)\ket{\bot}=\Tr((I-\min(S_M,I))\omega)$, and zero on flag cross-terms. Set $\sigma_{FB'}^{(M)}:=(\id_F\otimes\D_{K,M})(\omega_M)$.
+
+\begin{lemma}[Degree-3 Operator Receiver Bound]\label{lem:deg3}
+For every $M\ge N_{\mathrm{in}}$, set $\eta_S(M):=\Tr\bigl((S_M^3-2S_M^2+S_M)\rho_M\bigr)\ge 0$. Then for all $a,b\in\{0,1\}$ and $0\le i,j\le K$:
+\begin{align}
+  \bigl|\Tr(D_{j,M}^\dagger D_{i,M}\,\omega_{a,b}) - \Tr(B_{j,M}^\dagger B_{i,M}\,\omega_{a,b})\bigr|
+  &\le \frac{1}{2}\bigl(\|h_j\|_1 + \|h_i\|_1\|h_j\|_1\bigr)\sqrt{\eta_S(M)},
+  \label{eq:deg3-ij}\\
+  \bigl|\Tr\bigl((I-\min(S_M,I))\omega_{a,b}\bigr) - \Tr\bigl((I-S_M)\omega_{a,b}\bigr)\bigr|
+  &\le \sqrt{\eta_S(M)}.
+  \label{eq:deg3-flag}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+We first establish two elementary scalar inequalities for all $r\ge 0$:
+\begin{equation}\label{eq:scalar-deg3}
+  (1 - f(r))^2 \le \frac{1}{4}\,r(r-1)^2
+  \qquad\text{and}\qquad
+  \bigl((r-1)_+\bigr)^2 \le r(r-1)^2.
+\end{equation}
+For $0\le r\le 1$, both left-hand sides vanish while $r(r-1)^2\ge 0$. For $r\ge 1$, the second is $(r-1)^2\le r(r-1)^2$ (\texttt{overflow\_flag\_bound} in Lean~4), and setting $s=\sqrt{r}\ge 1$, the first is $(1-1/s)^2\le\frac{1}{4}s^2(s^2-1)^2\iff 4(s-1)^2\le s^4(s-1)^2(s+1)^2$ (even stronger, $4(s-1)^2\le s^2(s^2-1)^2$, verified in Lean~4 as \texttt{degree3\_receiver\_bound}, since $s\ge 1\implies s^2(s+1)^2\ge 4$). By functional calculus on $S_M\ge 0$,
+\[
+  (I-f(S_M))^2 \le \frac{1}{4}(S_M^3-2S_M^2+S_M),
+  \qquad
+  (S_M-I)_+^2 \le S_M^3-2S_M^2+S_M.
+\]
+Next, because $\omega_M\ge 0$ has trace-out marginal $\rho_M=\omega_{0,0}+\omega_{1,1}$, writing $\omega_M=\sum_r\proj{\phi_r}$ with $\ket{\phi_r}=\ket{0}\ket{\phi_{r,0}}+\ket{1}\ket{\phi_{r,1}}$ and applying Cauchy--Schwarz yields, for any bounded operators $X,Y$,
+\[
+  \bigl|\Tr(X^\dagger Y\,\omega_{a,b})\bigr|
+  \le \sqrt{\Tr(X^\dagger X\,\omega_{b,b})}\sqrt{\Tr(Y^\dagger Y\,\omega_{a,a})}
+  \le \sqrt{\Tr(X^\dagger X\,\rho_M)}\sqrt{\Tr(Y^\dagger Y\,\rho_M)}.
+\]
+Decompose $D_{j,M}^\dagger D_{i,M}-B_{j,M}^\dagger B_{i,M}=(f(S_M)-I)B_{j,M}^\dagger B_{i,M}f(S_M)+B_{j,M}^\dagger B_{i,M}(f(S_M)-I)$.
+In the first term, $Y:=B_{j,M}^\dagger B_{i,M}f(S_M)$ obeys
+\[
+  Y^\dagger Y = f(S_M)B_{i,M}^\dagger B_{j,M}B_{j,M}^\dagger B_{i,M}f(S_M)
+  \le \|h_j\|_1^2\,f(S_M)S_M f(S_M) \le \|h_j\|_1^2\,I,
+\]
+while $\Tr((I-f(S_M))^2\rho_M)\le\frac{1}{4}\eta_S(M)$. In the second term, $\|B_{j,M}^\dagger B_{i,M}\|\le\|h_i\|_1\|h_j\|_1$. Applying the block Cauchy--Schwarz inequality to both terms gives~\eqref{eq:deg3-ij}. Finally, $(I-\min(S_M,I))-(I-S_M)=(S_M-I)_+$, so applying the same inequality with $X=(S_M-I)_+$ and $Y=I$ gives~\eqref{eq:deg3-flag}.
+\end{proof}
+
+\begin{lemma}[Exact Weyl Kernel $L^1$ Norm and Truncation Tail]\label{lem:weyl-kernel}
+For every integer $j\ge 0$,
+\begin{equation}\label{eq:hj-L1}
+  \|h_j\|_1 = \frac{2^{j/2+1}\Gamma(j/2+1)}{\sqrt{j!}} \le 2\sqrt{2}\,(j+1)^{1/4}.
+\end{equation}
+Moreover, for any integer $K\ge 0$ and $\epsilon_{\mathrm{tail}}\in(0,1)$, setting $Z_{\max}:=\sqrt{4(K+1)+4\ln(1/\epsilon_{\mathrm{tail}})}$ gives
+\begin{equation}\label{eq:hj-tail}
+  \int_{|z|>Z_{\max}} |h_j(z)|\dd^2 z \le \|h_j\|_1\,\epsilon_{\mathrm{tail}} \qquad \forall\,0\le j\le K.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In polar coordinates ($u=r^2/2$), $\|h_j\|_1=\frac{2}{\sqrt{j!}}\int_0^\infty r^{j+1}e^{-r^2/2}\dd r=\frac{2^{j/2+1}\Gamma(j/2+1)}{\sqrt{j!}}$. As formalized in Lean~4 (\code{central\_\allowbreak binomial\_lower} and \code{central\_\allowbreak binomial\_upper}), induction gives for all $k\in\NN$:
+\[
+  (4k+1)\binom{2k}{k}^2 \ge 16^k \ge (2k+1)\binom{2k}{k}^2.
+\]
+For even $j=2k$, $\|h_{2k}\|_1^2=\frac{4\cdot 4^k}{\binom{2k}{k}}\le 4\sqrt{4k+1}<8\sqrt{2k+1}$. For odd $j=2k+1$, $\Gamma(k+\frac{3}{2})=\frac{(2k+1)!\sqrt{\pi}}{2\cdot 4^k k!}$ gives $\|h_{2k+1}\|_1^2=\frac{2\pi(2k+1)\binom{2k}{k}}{4^k}\le 2\pi\sqrt{2k+1}<8\sqrt{2k+2}$. Taking square roots gives~\eqref{eq:hj-L1}. For~\eqref{eq:hj-tail}, writing $e^{-u}=e^{-u/2}e^{-u/2}\le e^{-Z_{\max}^2/4}e^{-u/2}$ on $u\ge Z_{\max}^2/2$ gives
+\begin{align*}
+  \frac{1}{\|h_j\|_1}\int_{|z|>Z_{\max}}|h_j(z)|\dd^2 z
+  &= \frac{1}{\Gamma(j/2+1)}\int_{Z_{\max}^2/2}^\infty u^{j/2}e^{-u}\dd u \\
+  &\le 2^{j/2+1}e^{-Z_{\max}^2/4}
+   = e^{(j/2+1)\ln 2-(K+1)}\epsilon_{\mathrm{tail}} < \epsilon_{\mathrm{tail}}
+\end{align*}
+since $j/2+1\le K+1$ and $\ln 2<1$.
+\end{proof}
+
+\subsection{Exact Stirling-Circle Product-State Telescoping}\label{sec:stirling}
+
+\begin{lemma}[Stirling-Circle Telescoping for $h\le 6$ Weyl Operators]\label{lem:stirling}
+Fix $0\le m,n\le N_{\mathrm{in}}$, $h\in\{2,4,6\}$, and $z_1,\dots,z_h\in\RR^2$ with $|z_\ell|\le Z_{\max}$. Put $\Lambda_{\mathrm{tot}}:=\Lambda\sum_{\ell=1}^h|z_\ell|$, $R_2:=m+n+2$, and $S:=R_2+\Lambda_{\mathrm{tot}}^2$. Whenever $M\ge\max\bigl(4(N_{\mathrm{in}}+1)^2,\,4S\bigr)$,
+\begin{equation}\label{eq:stirling-bound}
+\begin{aligned}
+  &\left|\Tr\!\left(\prod_{\ell=1}^h W_M(z_\ell)\,T^{\otimes 2M}(\ketbra{D_m^M}{D_n^M})\right)
+        -\Tr\!\left(\prod_{\ell=1}^h W(z_\ell)\,\G_{\tau,y}(\ketbra{m}{n})\right)\right| \\
+  &\qquad\le \frac{16(N_{\mathrm{in}}+1)^{5/2}}{M} + \frac{16\sqrt{N_{\mathrm{in}}+1}\,S^{3/2}}{\sqrt{M}}.
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $r_1:=\sqrt{m+1}$, $r_2:=\sqrt{n+1}$ (so $r_1^2+r_2^2=R_2$), and for $\xi\in\CC$ with $|\xi|=r$, define the normalized product state $\ket{\psi_M(\xi)}:=\bigl(\frac{\ket{U}+(\xi/\sqrt{M})\ket{V}}{\sqrt{1+r^2/M}}\bigr)^{\otimes M}=\ket{\phi_M(\xi)}^{\otimes M}$ and the oscillator coherent state $\ket{\xi}:=e^{-r^2/2}\sum_{k=0}^\infty\frac{\xi^k}{\sqrt{k!}}\ket{k}$. Expanding $\ket{\psi_M(\xi)}=(1+r^2/M)^{-M/2}\sum_{k=0}^M c_k(M)\frac{\xi^k}{\sqrt{k!}}\ket{D_k^M}$ with $c_k(M):=\prod_{j=0}^{k-1}\sqrt{1-j/M}$, Fourier orthogonality on $\xi_1=r_1e^{i\theta_1}$, $\xi_2=r_2e^{i\theta_2}$ yields the exact identities
+\begin{align*}
+  \ketbra{D_m^M}{D_n^M}
+  &= P_M(m,n)\int_0^{2\pi}\!\!\!\int_0^{2\pi} e^{-i(m\theta_1-n\theta_2)}\ketbra{\psi_M(\xi_1)}{\psi_M(\xi_2)}\,\frac{\dd\theta_1\dd\theta_2}{(2\pi)^2}, \\
+  \ketbra{m}{n}
+  &= P_\infty(m,n)\int_0^{2\pi}\!\!\!\int_0^{2\pi} e^{-i(m\theta_1-n\theta_2)}\ketbra{\xi_1}{\xi_2}\,\frac{\dd\theta_1\dd\theta_2}{(2\pi)^2},
+\end{align*}
+with prefactors $P_\infty(m,n):=e^{(r_1^2+r_2^2)/2}\frac{\sqrt{m!\,n!}}{r_1^m r_2^n}$ and $P_M(m,n):=P_\infty(m,n)\cdot\frac{(1+r_1^2/M)^{M/2}(1+r_2^2/M)^{M/2}}{e^{(r_1^2+r_2^2)/2}c_m(M)c_n(M)}$.
+
+\emph{Step 1 (Prefactors).} By Stirling's upper bound $m!\le e\sqrt{m+1}\,(m+1)^m e^{-m}$ (valid for all $m\ge 0$), $e^{(m+1)/2}\sqrt{m!}/(m+1)^{m/2}\le e(m+1)^{1/4}$, whence $P_\infty(m,n)\le e^2(m+1)^{1/4}(n+1)^{1/4}\le 8\sqrt{N_{\mathrm{in}}+1}$. Using $t-\frac{t^2}{2}\le\ln(1+t)\le t$ ($t\ge 0$) and $-2t\le\ln(1-t)\le 0$ ($t\in[0,\frac{1}{2}]$), for $M\ge 4(N_{\mathrm{in}}+1)^2$ we get
+\[
+  -\frac{r_1^4+r_2^4}{4M} \le \ln\frac{P_M(m,n)}{P_\infty(m,n)} \le \frac{r_1^4+r_2^4}{2M} \le \frac{1}{4},
+\]
+so $|e^u-1|\le 2|u|$ ($|u|\le 1$) yields $|P_M(m,n)-P_\infty(m,n)|\le P_\infty(m,n)\frac{r_1^4+r_2^4}{M}\le\frac{16(N_{\mathrm{in}}+1)^{5/2}}{M}$.
+
+\emph{Step 2 (Factorization and unit-disk contraction).} On $\ketbra{\psi_M(\xi_1)}{\psi_M(\xi_2)}$, the finite-$M$ integrand factors into $a_M^M$ where $a_M:=\Tr\bigl(\prod_{\ell=1}^h w_M(z_\ell)\,T^{\otimes 2}(\ketbra{\phi_M(\xi_1)}{\phi_M(\xi_2)})\bigr)$. Since $\prod_\ell w_M(z_\ell)$ is unitary and the CPTP map $T^{\otimes 2}$ is trace-norm contractive on rank-one operators ($\|T^{\otimes 2}(\ketbra{\phi_1}{\phi_2})\|_1\le\|\phi_1\|\|\phi_2\|=1$ by Kraus Cauchy--Schwarz), we have $|a_M|\le 1$.
+
+On the Gaussian side, by the Weyl CCR $W(z)W(z')=e^{-iz^T\Omega z'}W(z+z')$, we have $\prod_{\ell=1}^h W(z_\ell)=e^{-i\sum_{j<k}z_j^T\Omega z_k}W(s)$ for $s:=\sum_{\ell=1}^h z_\ell$. Since $W(\sqrt{\tau}s)=D(\beta)$ is the Glauber displacement operator with parameter $\beta:=\sqrt{\tau}(-s_2+is_1)$, exact coherent-state overlap yields $\Tr\bigl(\prod_{\ell=1}^h W(z_\ell)\,\G_{\tau,y}(\ketbra{\xi_1}{\xi_2})\bigr) = e^{\mathcal{L}} = b_M^M$, with $b_M:=e^{\mathcal{L}/M}$ and
+\[
+  \mathcal{L} := -\frac{r_1^2+r_2^2}{2} + \bar{\xi}_2\xi_1 + \bar{\xi}_2\beta - \bar{\beta}\xi_1
+                 - \frac{w|s|^2}{2} - i\sum_{1\le j<k\le h} z_j^T\Omega z_k.
+\]
+Crucially, completing the square gives the exact identity
+\[
+  \RePart\mathcal{L} = -\frac{1}{2}|\xi_1-\xi_2+\beta|^2 - \frac{y|s|^2}{2} \le 0,
+\]
+so $|b_M|=e^{\RePart\mathcal{L}/M}\le 1$. Because both $|a_M|\le 1$ and $|b_M|\le 1$, exact complex telescoping (verified in Lean~4 as \texttt{CQ.complex\_telescoping\_bound}) gives $|a_M^M-b_M^M|\le M|a_M-b_M|$.
+
+\emph{Step 3 (Single-pair remainder $|a_M-b_M|$).} Put $H_\ell:=z_{\ell,1}X+z_{\ell,2}Y$ ($\|H_\ell\|\le\Lambda|z_\ell|$) and $S_H:=\sum_{\ell=1}^h H_\ell$ ($\|S_H\|\le\Lambda_{\mathrm{tot}}$). Applying Taylor's theorem with integral remainder to $t\mapsto\prod_{\ell=1}^h e^{itH_\ell}$ at $t=M^{-1/2}$ gives
+\[
+  \prod_{\ell=1}^h w_M(z_\ell)
+  = I + \frac{i}{\sqrt{M}}S_H - \frac{1}{2M}\!\left(S_H^2+\sum_{j<k}[H_j,H_k]\right) + E_W,
+  \qquad \|E_W\|\le\frac{\Lambda_{\mathrm{tot}}^3}{6M^{3/2}},
+\]
+with $\frac{1}{2}\|S_H^2+\sum_{j<k}[H_j,H_k]\|\le\frac{1}{2}\Lambda_{\mathrm{tot}}^2$. Expanding $\ketbra{\phi_M(\xi_1)}{\phi_M(\xi_2)}$ with $N_1 N_2:=((1+r_1^2/M)(1+r_2^2/M))^{-1/2}$ and substituting~\eqref{eq:two-block-moments} matches $1+\mathcal{L}/M$ identically at orders $1$, $M^{-1/2}$, and $M^{-1}$. We bound the normalization error via $0\le 1-N_1 N_2\le\frac{R_2}{2M}$ and $0\le N_1 N_2-(1-\frac{R_2}{2M})\le\frac{3R_2^2}{8M^2}$ (Lean~4: \code{single\_pair\_norm\_remainder}), bound $|\mathcal{L}|\le R_2+\sqrt{2R_2}\Lambda_{\mathrm{tot}}+\frac{1}{2}\Lambda_{\mathrm{tot}}^2$ (using~\eqref{eq:mu-pinning}: $\sqrt{\tau}\le\Lambda/(2\sqrt{2})$ and $1\le w\le\Lambda^2/4$), and apply $|e^{\mathcal{L}/M}-(1+\mathcal{L}/M)|\le\frac{|\mathcal{L}|^2}{2M^2}$ (since $\RePart\mathcal{L}\le 0$). Collecting the $M^{-3/2}$ and $M^{-2}$ envelopes (Lean~4: \code{single\_pair\_cubic\_envelope} and \code{single\_pair\_quartic\_envelope}) yields
+\[
+  |a_M - b_M| \le \frac{S^{3/2}}{M^{3/2}} + \frac{2S^2}{M^2} \le \frac{2S^{3/2}}{M^{3/2}}
+\]
+whenever $M\ge 4S$. Combining $|P_M a_M^M-P_\infty b_M^M|\le |P_M-P_\infty|+P_\infty M|a_M-b_M|$ and integrating over $\theta_1,\theta_2$ proves~\eqref{eq:stirling-bound}.
+\end{proof}
+
+\subsection{Assembly of the Error Budget}
+
+For $h\in\{2,4,6\}$, let $\Delta_h(M)$ bound the difference between $\Tr\bigl(B_{j_1,M}^\#\cdots B_{j_h,M}^\# T^{\otimes 2M}(\ketbra{D_m^M}{D_n^M})\bigr)$ and its Gaussian limit across all $0\le m,n\le N_{\mathrm{in}}$ and $0\le j_\ell\le K$ (where $B^\#\in\{B,B^\dagger\}$). Truncating each of the $h$ Weyl integrals to $|z_\ell|\le Z_{\max}$ via Lemma~\ref{lem:weyl-kernel} and applying Lemma~\ref{lem:stirling} on the compact domain yields (using $\|h_j\|_1\le 2\sqrt{2}(K+1)^{1/4}$):
+\[
+  \Delta_h(M) \le 8^{h/2}(K+1)^{h/4}\left[2h\,\epsilon_{\mathrm{tail}} + \frac{16(N_{\mathrm{in}}+1)^{5/2}}{M} + \frac{16\sqrt{N_{\mathrm{in}}+1}\,S_{\max}^{3/2}}{\sqrt{M}}\right],
+\]
+where $S_{\max}:=2(N_{\mathrm{in}}+1)+(6\Lambda Z_{\max})^2$. Writing $\ket{\Psi_{N_{\mathrm{in}}}}=\sum_{a,m}c_{a,m}\ket{a}\ket{m}$ ($\sum|c_{a,m}|^2=1\implies(\sum|c_{a,m}|)^2\le 2(N_{\mathrm{in}}+1)$), we have $\eta_S(M)\le 2(N_{\mathrm{in}}+1)[(K+1)^3\Delta_6+2(K+1)^2\Delta_4+(K+1)\Delta_2]\le 8(N_{\mathrm{in}}+1)(K+1)^3\Delta_{\max}$ ($\Delta_{\max}:=\max_{h\in\{2,4,6\}}\Delta_h(M)$), because $\Tr((P_K^3-2P_K^2+P_K)\rho_\infty)=0$.
+
+By Lemma~\ref{lem:deg3} and $\frac{1}{2}(\|h_j\|_1+\|h_i\|_1\|h_j\|_1)\le 6(K+1)^{1/2}$, every matrix entry of $\sigma_{FB'}^{(M)}-\sigma_{FB'}^{(\infty)}$ on $\CC^2\otimes\CC^{K+2}$ has modulus at most
+\[
+  2(N_{\mathrm{in}}+1)(K+1)\Delta_{\max} + 6(K+1)^{1/2}\sqrt{8(N_{\mathrm{in}}+1)(K+1)^3\Delta_{\max}}.
+\]
+Since $\frac{1}{2}\|D\|_1\le\sqrt{2}(K+2)^{3/2}\max_{\text{entries}}|D_{\text{entry}}|$ on dimension $2(K+2)$, requiring $\max_{\text{entries}}\le\varepsilon_{\mathrm{entry}}:=10^{-13}\mu^{3/2}E^{-9.5}$ guarantees $\frac{1}{2}\|\sigma^{(M)}-\sigma^{(\infty)}\|_1\le E^{-2}/256\le I_0^2/256$. This holds whenever $\Delta_{\max}\le\Delta_{\mathrm{target}}:=10^{-63}\mu^7 E^{-44}$. Choosing $\epsilon_{\mathrm{tail}}:=10^{-77}\mu^{8.5}E^{-51.5}$ makes the tail term $\le\frac{1}{3}\Delta_{\mathrm{target}}$ and gives $Z_{\max}^2=4(K+1)+4\ln(1/\epsilon_{\mathrm{tail}})\le 1.4\times 10^7\mu^{-1}E^5$, hence $S_{\max}\le 4.2\times 10^9\mu^{-2}E^5$. Then the prefactor term is $\le\frac{1}{3}\Delta_{\mathrm{target}}$ for $M\ge 4\times 10^{92}\mu^{-8.5}E^{64}$ and the telescoping term is $\le\frac{1}{3}\Delta_{\mathrm{target}}$ for $M\ge 4.4\times 10^{189}\mu^{-23}E^{123}$. Since $R_\mu^2=\exp(\frac{1200}{\mu}(46+2\ln\frac{1}{\mu}))\gg 189\ln 10+23\ln(1/\mu)$ for all $\mu\in(0,1]$, setting $M:=\lceil E^{124}\rceil$ satisfies every requirement (including $M\ge\max(4(N_{\mathrm{in}}+1)^2,4S_{\max})$).
+
+Winter continuity therefore yields $I_c(F\rangle B')_{\sigma^{(M)}}\ge I_0/4\ge\frac{1}{4}E^{-1}$~nats. By data processing under $\D_{K,M}$, the pre-decoding state $(\id_F\otimes\N^{\otimes 2nM})(\proj{\Psi_M})$ satisfies~\eqref{eq:thm2-ic}. Finally, the LSD coding theorem~\cite{lloyd1997,shor2002,devetak2005} applied to $\N^{\otimes N_{\mathrm{blk}}}$ ($N_{\mathrm{blk}}=2nM\le 2nE^{125}$) gives
+\[
+  Q(\N) \ge \frac{1}{N_{\mathrm{blk}}}\cdot\frac{E^{-1}}{4\ln 2}
+        \ge \frac{1}{8\ln 2\cdot n}\,E^{-126}
+        > \frac{1}{6n}\,e^{-126 R_\mu^2}\ \text{bits},
+\]
+completing the proof of Theorem~\ref{thm:transfer}. \hfill$\square$
+
+\section{Proof of Theorem~\ref{thm:chsh}, Scaling Bracket, and Corollary~\ref{cor:depol}}\label{sec:chsh}
+
+\subsection{Proof of Theorem~\ref{thm:chsh}}
+
+\paragraph{Part (a): Channels.}
+Let $\N:\mathcal{L}(\mathcal{H}_A)\to\mathcal{L}(\mathcal{H}_B)$ permit CHSH score at least $2+\delta$ on $(\id_R\otimes\N)(\rho_{RA})$ with maximizing Hermitian contractions $A_0,A_1$ on $\mathcal{H}_R$ and $B_0,B_1$ on $\mathcal{H}_B$. By linearity we may take $A_0,A_1$ to be reflections ($A_0^2=A_1^2=I$). As in~\cite[Section~4.1]{goel2026}, Jordan's lemma decomposes $\mathcal{H}_R$ into common invariant blocks of dimension at most two; 1D blocks have CHSH norm $\le 2$, so some 2D block has $\frac{A_0+A_1}{2}=\alpha\sigma_x$, $\frac{A_0-A_1}{2}=\beta\sigma_y$ ($\alpha^2+\beta^2=1$) and pulled-back norm
+\[
+  \left\|\alpha\sigma_x\otimes\Phi(B_0)+\beta\sigma_y\otimes\Phi(B_1)\right\|
+  = \left\|\Phi(Z_0)^\dagger\right\| \ge 1 + \frac{\delta}{2},
+  \qquad Z_0 := \alpha B_0 + i\beta B_1,
+\]
+where $\Phi:=\N^*$. Choose a unit vector $u\in\mathcal{H}_A$ with $\|\Phi(Z_0)^\dagger u\|\ge 1+\frac{\delta}{2}$, put $c:=\langle u,\Phi(Z_0)u\rangle$, and center $Z:=Z_0-cI$. Because $\frac{1}{2}(Z_0Z_0^\dagger+Z_0^\dagger Z_0)=\alpha^2B_0^2+\beta^2B_1^2\le I$, we have $\|Z_0\|\le\sqrt{2}$ and, by unital Schwarz, $|c|^2\le\langle u,\Phi(Z_0)\Phi(Z_0)^\dagger u\rangle\le 1$, so $|c|\le 1$ and hence $\|Z\|\le\sqrt{2}+1<\frac{5}{2}=:B$. Moreover, centering subtracts $|c|^2$ from $g^2$ and $2|c|^2$ from $a+b$, preserving the margin:
+\[
+  \gamma = 2g^2 - (a+b) = 2\|\Phi(Z_0)^\dagger u\|^2 - \langle u,\Phi(Z_0Z_0^\dagger+Z_0^\dagger Z_0)u\rangle
+  \ge 2\left(1+\frac{\delta}{2}\right)^{\!2} - 2 > 2\delta > \delta.
+\]
+Hence $\mu=\gamma/B^2>\frac{4\delta}{25}$ (the full parameter pinning is verified in Lean~4 as \texttt{chsh\_parameter\_pinning}). Applying Theorem~\ref{thm:transfer} with $n=1$ and $\mu=\frac{4\delta}{25}$ gives $R_\mu\le\exp\bigl(\frac{3750}{\delta}(50+2\ln\frac{1}{\delta})\bigr)$ (since $\ln\frac{25}{4}<2$), and therefore $\ln 6+126 R_\mu^2\le\exp(\Psi(\delta))$, proving~\eqref{eq:thm3-Q}.
+
+\paragraph{Part (b): Bipartite states.}
+Let $\omega_{AB}$ have CHSH score $S(\omega)\ge 2+\delta$ for maximizing reflections $A_0,A_1$ on $\mathcal{H}_A$ and contractions $B_0,B_1$ on $\mathcal{H}_B$. Alice measures her Jordan-block decomposition $\{\Pi_k\}$ and sends outcome $k$ to Bob. Let $q_k:=\Tr((\Pi_k\otimes I)\omega)$, $\omega_k:=(\Pi_k\otimes I)\omega(\Pi_k\otimes I)/q_k$, and $S_k:=\Tr(\mathcal{B}\omega_k)\le 2\sqrt{2}$. Setting $\mathcal{G}:=\{k:S_k\ge 2+\delta/2\}$, Tsirelson's bound gives
+\[
+  p_{\mathcal{G}} := \sum_{k\in\mathcal{G}} q_k \ge \frac{\delta/2}{2\sqrt{2}-2-\delta/2} > \frac{\delta}{2}
+\]
+(since $2\sqrt{2}-2-\delta/2<1$, verified in Lean~4 as \texttt{chsh\_jordan\_and\_eigenvalue\_bounds}).
+
+Every $k\in\mathcal{G}$ has $\dim\mathcal{H}_k=2$. Let $\lambda_k:=\lambda_{\min}(\rho_{A,k})\in[0,\frac{1}{2}]$ where $\rho_{A,k}=\Tr_B(\omega_k)$. Projecting a purification of $\omega_k$ onto Alice's leading eigenvector $\ket{e_0}$ changes the state by exact trace distance $\sqrt{\lambda_k}$ before tracing out the purifier, hence $\|\omega_k-\proj{e_0}\otimes\sigma_B\|_1\le 2\sqrt{\lambda_k}$. Since $\proj{e_0}\otimes\sigma_B$ has CHSH score $\le 2$ and $\|\mathcal{B}\|\le 2\sqrt{2}$, we have $\frac{\delta}{2}\le 2\sqrt{2}\cdot 2\sqrt{\lambda_k}=4\sqrt{2\lambda_k}$, yielding $\lambda_k\ge\frac{\delta^2}{128}>0$ (\texttt{chsh\_jordan\_and\_eigenvalue\_bounds} in Lean~4; a $4\times$ improvement over~\cite[Section~4.4]{goel2026} because Bob performs no angle compression).
+
+Write $\omega_k=(\id\otimes\T_k)(\proj{\psi_k})$ where $\T_k:\mathcal{L}(\CC^2)\to\mathcal{L}(\mathcal{H}_B)$ is the Choi channel of $J_k=(\id\otimes\T_k)(\proj{\Omega_2})$. By the same calculation as in Part~(a) with score $2+\delta/2$, $\T_k$ violates~\eqref{eq:quad-criterion} on $n=1$ use with $\|Z\|\le\frac{5}{2}$ and $\gamma\ge 2(1+\frac{\delta}{4})^2-2>\delta$, so $\mu>\frac{4\delta}{25}$ uniformly over all $k\in\mathcal{G}$. Theorem~\ref{thm:transfer} therefore supplies a \emph{single} blocklength $N_{\mathrm{blk}}:=2\lceil\exp(124 R_{4\delta/25}^2)\rceil\le 2\exp(125 R_{4\delta/25}^2)$ and, for each $k\in\mathcal{G}$, a pure input $\sigma_k=\proj{\Psi_k}_{FA^{N_{\mathrm{blk}}}}$ ($\dim F=2$) such that $\tau_k:=(\id_F\otimes\T_k^{\otimes N_{\mathrm{blk}}})(\sigma_k)$ satisfies $I_c(F\rangle B^{N_{\mathrm{blk}}})_{\tau_k}\ge\frac{1}{3}\exp(-R_{4\delta/25}^2)$~bits.
+
+Alice runs the following one-way protocol on $L\to\infty$ i.i.d.\ copies of $\omega_{AB}$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item Measure $\{\Pi_k\}$ on every copy and transmit the outcomes to Bob. Since $\dim\mathcal{H}_A<\infty$, $\mathcal{G}$ is finite, and by the law of large numbers each $k\in\mathcal{G}$ yields $\lfloor Lq_k/N_{\mathrm{blk}}\rfloor-o(L)$ disjoint groups of $N_{\mathrm{blk}}$ copies of $\omega_k$.
+  \item On each group for $k\in\mathcal{G}$, Alice applies the trace-nonincreasing filter $K_k^{\otimes N_{\mathrm{blk}}}$ ($K_k:=\sqrt{\lambda_k}\,\rho_{A,k}^{-1/2}$, succeeding with probability $(2\lambda_k)^{N_{\mathrm{blk}}}$ to produce $J_k^{\otimes N_{\mathrm{blk}}}$), followed by the remote-preparation map $\mathcal{F}_k(\ketbra{i}{j}):=(I_F\otimes\bra{i})\sigma_k(I_F\otimes\ket{j})$ (succeeding with probability $2^{-N_{\mathrm{blk}}}$ to produce $\tau_k$), and forwards the success flag to Bob. The combined per-group success probability is $\lambda_k^{N_{\mathrm{blk}}}\ge(\delta^2/128)^{N_{\mathrm{blk}}}$.
+  \item For each $k\in\mathcal{G}$, Alice and Bob run the Devetak--Winter one-way hashing protocol~\cite[Theorem~1]{devetakwinter2005} on the successful copies of $\tau_k$, distilling ebits at rate $D_\to(\tau_k)\ge I_c(F\rangle B^{N_{\mathrm{blk}}})_{\tau_k}$.
+\end{enumerate}
+Summing over $k\in\mathcal{G}$ yields
+\[
+  D_\to(\omega) \ge \sum_{k\in\mathcal{G}} \frac{q_k\,\lambda_k^{N_{\mathrm{blk}}}}{N_{\mathrm{blk}}}\,I_c(F\rangle B^{N_{\mathrm{blk}}})_{\tau_k}
+  \ge \frac{\delta}{2N_{\mathrm{blk}}}\left(\frac{\delta^2}{128}\right)^{\!N_{\mathrm{blk}}}\frac{1}{3}\,e^{-R_{4\delta/25}^2}
+  \ge \exp\!\Bigl(-\exp\!\bigl(\exp(\Psi(\delta))\bigr)\Bigr)\ \text{ebits},
+\]
+since $\ln(12/\delta)+126 R^2+2e^{125R^2}\ln(128/\delta^2)\le e^{127 R^2}\le\exp(\exp(\Psi(\delta)))$ for all $\delta\in(0,2\sqrt{2}-2]$. Interchanging Alice and Bob proves the identical bound for $D_\leftarrow(\omega)$. \hfill$\square$
+
+\subsection{Upper-Bound Scaling Benchmark and Corollary~\ref{cor:depol}}
+
+To bracket the optimal asymptotic scaling in Goel's Open Question~9.2, we evaluate the degradable qubit amplitude-damping family.
+
+\begin{proposition}[Linear Upper Benchmark for Open Question~9.2]\label{prop:upper}
+For every $\delta\in(0,2\sqrt{2}-2]$, let $\mathcal{A}_g$ be the qubit amplitude-damping channel with damping $g:=1-(2+\delta)^2/8\in[0,\frac{1}{2})$ and Choi state $J_{\mathcal{A}_g}$. Then $S(J_{\mathcal{A}_g})=2+\delta$ and
+\[
+  \min\bigl\{D_\to(J_{\mathcal{A}_g}),D_\leftarrow(J_{\mathcal{A}_g})\bigr\}
+  \le D_\to(J_{\mathcal{A}_g}) \le Q(\mathcal{A}_g)
+  = \max_{p\in[0,1]}\bigl[h_2((1-g)p)-h_2(gp)\bigr]
+  = \bigl(c_{\mathrm{AD}} + o(1)\bigr)\delta
+\]
+as $\delta\downarrow 0$, where $c_{\mathrm{AD}}:=\max_{p\in(0,1)} p\log_2\!\bigl(\frac{2-p}{p}\bigr)\approx 0.80348$, and $Q(\mathcal{A}_g)\le\frac{\delta}{2\sqrt{2}-2}$ throughout $(0,2\sqrt{2}-2]$.
+\end{proposition}
+
+\begin{proof}
+The Bloch map of $\mathcal{A}_g$ has correlation singular values $(\sqrt{1-g},\sqrt{1-g},1-g)$, so the Horodecki criterion~\cite{horodecki1995} gives $S(J_{\mathcal{A}_g})=2\sqrt{2(1-g)}=2+\delta$. Because $\mathcal{A}_g$ is degradable for $g\in[0,\frac{1}{2}]$, Giovannetti--Fazio~\cite{giovannettifazio2005} gives $Q(\mathcal{A}_g)=\max_{p\in[0,1]}[h_2((1-g)p)-h_2(gp)]$. Forward classical communication does not increase quantum capacity~\cite{barnum2000}, so $D_\to(J_{\mathcal{A}_g})\le Q(\mathcal{A}_g)$. Expanding $g=\frac{1}{2}-\frac{\delta}{2}+O(\delta^2)$ gives $h_2((1-g)p)-h_2(gp)=\delta\,p\log_2(\frac{2-p}{p})+O(\delta^2)$.
+\end{proof}
+
+Combining Theorem~\ref{thm:chsh} with Proposition~\ref{prop:upper} brackets the optimal dimension-free channel floor $Q_{\min}(\delta)$ and state distillation floor $f_{\mathrm{opt}}(\delta)$ for every $\delta\in(0,2\sqrt{2}-2]$:
+\[
+  \exp\!\bigl(-\exp(\Psi(\delta))\bigr) \le Q_{\min}(\delta) \le \frac{\delta}{2\sqrt{2}-2},
+  \qquad
+  \exp\!\bigl(-\exp(\exp(\Psi(\delta)))\bigr) \le f_{\mathrm{opt}}(\delta) \le \frac{\delta}{2\sqrt{2}-2}.
+\]
+
+Finally, Table~\ref{tab:depol} records exact dimensionless margins $\mu=\gamma/B^2$ for concrete depolarizing witnesses from~\cite{yu2026depol,goel2026,brightburrow2026qudit}, each immediately yielding an explicit positive quantum capacity lower bound via Theorem~\ref{thm:transfer} (Corollary~\ref{cor:depol}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Depolarizing channel witness} & \textbf{Block $n$} & \textbf{Ratio $R$} & \textbf{Norm $B=\|Z\|$} & \textbf{Margin $\mu=\gamma/B^2$} \\
+\midrule
+1-use qubit $\D_p$ at $p=0.20$ ($t=11/15$)~\cite{yu2026depol} & $1$ & $0.53777778$ & $1.00000$ & $7.555556\times 10^{-2}$ \\
+3-use adjacent $W_3$, qubit $\D_{p_0}$ ($t=1/\sqrt{2}$)~\cite{goel2026} & $3$ & $0.50294785$ & $0.75425$ & $5.212310\times 10^{-3}$ \\
+3-use adjacent $W_3$, qutrit $\D_q^{(3)}$ ($c=0.99115$)~\cite{brightburrow2026qudit} & $3$ & $0.59821378$ & $0.84520$ & $1.644902\times 10^{-1}$ \\
+3-use adjacent $W_3$, $d=4$ $\D_q^{(4)}$ ($c=0.99115$)~\cite{brightburrow2026qudit} & $3$ & $0.52586937$ & $0.83109$ & $3.939132\times 10^{-2}$ \\
+3-use adjacent $W_3$, $d=5$ $\D_q^{(5)}$ ($c=0.99115$)~\cite{brightburrow2026qudit} & $3$ & $0.50005646$ & $0.83706$ & $8.058883\times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact dimensionless margins $\mu=\gamma/B^2$ for concrete qubit and qudit depolarizing witnesses (using centered Sylvester-optimal $Z$), each furnishing an explicit positive capacity floor via Theorem~\ref{thm:transfer} (Corollary~\ref{cor:depol}).}
+\label{tab:depol}
+\end{table}
+
+\section{Machine-Checked Verification, Scope, and Open Directions}\label{sec:verification}
+
+All 20 core algebraic, rational-order, binomial, and inductive inequalities underlying Theorems~\ref{thm:gaussian}--\ref{thm:chsh} are formalized and machine-checked in standalone pure Lean~4 (\code{v4.33.1}, in \code{lean/ExplicitCHSHBounds.lean}) with \emph{zero Mathlib}, \emph{zero external dependencies}, \emph{zero \code{sorry}}, \emph{zero \code{native\_decide}}, and \emph{zero \code{set\_option}}. An independent axiom audit (\code{\#print axioms}) confirms that every theorem depends only on standard Lean~4 core axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}, or no axioms at all for the integer certifications). Table~\ref{tab:lean} indexes the verified declarations.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Lean~4 declaration} & \textbf{Role} & \textbf{Verified statement} \\
+\midrule
+\texttt{degree3\_receiver\_bound} & Lem.~\ref{lem:deg3} & $4(s-1)^2\le s^2(s^2-1)^2$ ($s\ge 1$) \\
+\texttt{overflow\_flag\_bound} & Lem.~\ref{lem:deg3} & $(r-1)^2\le r(r-1)^2$ ($r\ge 1$) \\
+\texttt{mollifier\_quadratic\_shift} & Lem.~\ref{lem:mollifier} & $2(y+t)^2-\frac{3}{2}y^2+\frac{3}{8}\ge 0$ ($|t|\le\frac{1}{4}$) \\
+\texttt{hilbert\_duality\_overlap\_bound} & Lem.~\ref{lem:duality} & $e\ge\frac{9}{16},\,o\le\frac{1}{16}\Rightarrow 5(e-o)\ge 4(e+o)$ \\
+\texttt{theorem1\_tau\_gt\_half} & Sec.~\ref{sec:thm1} & $|1-\tau|\le y<\tau\Rightarrow \tau>\frac{1}{2}$ \\
+\texttt{theorem1\_V\_upper}, \texttt{theorem1\_core\_chain} & Lem.~\ref{lem:params} & Full bounds on $V,\alpha,\lambda,D,1-2uD,\delta_0,2\alpha+\delta'$ \\
+\texttt{half\_disk\_poisson\_positivity} & Sec.~\ref{sec:thm1} & $(A^2-tx)^2+t^2y^2>A^2((t-x)^2+y^2)$ \\
+\texttt{half\_disk\_poisson\_lower\_bound} & Sec.~\ref{sec:thm1} & $P_{\mathrm{diam}}\ge\frac{11y}{24\pi t^2}$ on $t\in[10,A/3]$ \\
+\texttt{centralBinom\_succ} & Lem.~\ref{lem:weyl-kernel} & $(k+1)\binom{2k+2}{k+1}=(4k+2)\binom{2k}{k}$ \\
+\texttt{central\_binomial\_lower/upper} & Lem.~\ref{lem:weyl-kernel} & $(4k+1)\binom{2k}{k}^2\ge 16^k\ge (2k+1)\binom{2k}{k}^2$ \\
+\texttt{CQ.complex\_telescoping\_bound} & Lem.~\ref{lem:stirling} & $|a^M-b^M|^2\le M^2|a-b|^2$ ($|a|,|b|\le 1$, $\forall M$) \\
+\texttt{single\_pair\_norm\_remainder} & Lem.~\ref{lem:stirling} & $0\le\frac{1}{s}-(1-\frac{x+y}{2})\le\frac{3}{8}(x+y)^2$ \\
+\texttt{single\_pair\_cubic/quartic\_envelope} & Lem.~\ref{lem:stirling} & $M^{-3/2}$ and $M^{-2}$ single-pair error envelopes \\
+\texttt{chsh\_parameter\_pinning} & Thm.~\ref{thm:chsh} & $\delta\le d\le 2$, $\mu\ge\frac{4\delta}{25}$, $\frac{1}{2}<\tau\le\frac{1}{\mu}$, $\frac{\tau-y}{\tau}\ge\frac{\delta}{2}$ \\
+\texttt{chsh\_jordan\_and\_eigenvalue\_bounds} & Thm.~\ref{thm:chsh} & $p_\delta>\frac{\delta}{2}$ and $\lambda_{\min}\ge\frac{\delta^2}{128}$ \\
+\texttt{hadamard\_geometry\_and\_exponent} & Sec.~\ref{sec:thm1} & $\sqrt{5}+\frac{1}{2}<3$, $\frac{\ln 2}{\ln 12}>\frac{27}{100}$, $\frac{3\theta}{20\pi}>\frac{1}{80}$ \\
+\texttt{binary\_entropy\_margin\_gt\_one\_third} & Lem.~\ref{lem:duality} & $\ln 2 - h(9/10) > 1/3$ (for $e<2.72$) \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the 20 core inequalities formally verified in \code{lean/ExplicitCHSHBounds.lean} (Lean~4 \code{v4.33.1}, zero Mathlib, zero \code{sorry}).}
+\label{tab:lean}
+\end{table}
+
+\paragraph{Scope of formalization and literature status.}
+We emphasize two important transparency points: (i) the Lean~4 file certifies the algebraic, order, binomial, and inductive cores listed in Table~\ref{tab:lean}, whereas the analytic machinery (Poisson--Jensen subharmonicity, Hadamard three circles, Cauchy's integral estimate, functional calculus, Stirling's inequality) and quantum information theorems (Winter's continuity bound~\cite{winter2016}, LSD coding~\cite{lloyd1997,shor2002,devetak2005}, Devetak--Winter hashing~\cite{devetakwinter2005}) are proved on paper and audited numerically by the verification script \code{scripts/verify\_constants.py} (zero warnings under \code{python -W error}); (ii) the December~2026 preprints~\cite{yu2026depol,yu2026gad,goel2026,brightburrow2026qudit} cited for context are unrefereed preprints, though all derivations in Sections~\ref{sec:thm1}--\ref{sec:chsh} are self-contained.
+
+\paragraph{Open directions.}
+While Theorems~\ref{thm:gaussian}--\ref{thm:chsh} replace non-constructive compactness and real quantifier elimination with explicit closed-form elementary rates, a substantial gap remains between our 2-/3-exponential lower bounds and the $O(\delta)$ amplitude-damping upper bound of Proposition~\ref{prop:upper}. Two natural questions emerge: (1) For the one-mode Gaussian channel $\G_{\tau,y}$, is the optimal reflected-wavefunction support radius necessarily $\exp(\Omega(1/\kappa))$, or can non-reflected / multi-peak bosonic codes achieve polynomial energy $\bar{n}=\operatorname{poly}(1/\kappa)$ and polynomial coherent information $I_c=\operatorname{poly}(\kappa)$ throughout $|1-\tau|\le y<\tau$? Any improvement of Theorem~\ref{thm:gaussian} from 2-exponential to single-exponential or polynomial immediately propagates through our polynomial-in-$E$ transfer (Theorem~\ref{thm:transfer}) to sharpen Theorem~\ref{thm:chsh} by an entire exponential tower level. (2) For CHSH state distillation, can coherent multi-copy filtering avoid the $\lambda_{\min}^{N_{\mathrm{blk}}}$ factor and collapse the state rate to the same tower height as the channel rate?
+
+\paragraph{Disclosure of AI assistance.}
+Portions of the mathematical exploration, constant optimization, Lean~4 formalization, numerical auditing, and manuscript preparation were carried out with autonomous AI systems supervised by BrightBurrow Labs. Every theorem, proof step, numerical verification script, and Lean~4 certificate was independently checked by the authors, who assume full responsibility for correctness.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

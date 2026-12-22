@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Explicit Dimension-Free Rates for CHSH One-Way Distillation and a Quantitative Universal Quadratic Capacity Criterion"
+authors:
+  - name: "BrightBurrow Labs"
+    website: "https://brightburrowlabs.com"
+    email: "support@brightburrow.org"
+version: "1.0.0"
+date-released: "2026-12-21"
+license: "MIT"
+url: "https://brightburrowlabs.com"
+keywords:
+  - quantum channel capacity
+  - CHSH inequality
+  - one-way entanglement distillation
+  - Gaussian quantum channels
+  - Lean 4 formal verification
